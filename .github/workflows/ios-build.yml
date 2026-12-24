@@ -104,3 +104,18 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             build \
             CODE_SIGNING_ALLOWED=NO | xcpretty
+
+      # PaperKit is iOS 26+, the pod is iOS 17.5+: a strong load command would
+      # crash every app on older iOS at launch.
+      - name: PaperKit is weak-linked
+        run: |
+          app=example/ios/build/Build/Products/Debug-iphonesimulator/MunimPencilkitExample.app
+          found=0
+          for binary in "$app/MunimPencilkitExample" "$app"/*.debug.dylib; do
+            [ -f "$binary" ] || continue
+            command=$(otool -l "$binary" | grep -B2 'PaperKit.framework/PaperKit' | awk '/cmd /{print $2}')
+            echo "$binary: ${command:-not linked}"
+            [ "$command" = LC_LOAD_WEAK_DYLIB ] && found=1
+            [ "$command" != LC_LOAD_DYLIB ] || exit 1
+          done
+          [ "$found" = 1 ]
