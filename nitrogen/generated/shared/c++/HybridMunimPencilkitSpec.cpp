@@ -57,6 +57,11 @@ namespace margelo::nitro::munimpencilkit {
       prototype.registerHybridMethod("removePencilSampleListener", &HybridMunimPencilkitSpec::removePencilSampleListener);
       prototype.registerHybridMethod("playPencilKitFeedback", &HybridMunimPencilkitSpec::playPencilKitFeedback);
       prototype.registerHybridMethod("getApplePencilPreferences", &HybridMunimPencilkitSpec::getApplePencilPreferences);
+      prototype.registerHybridMethod("appendPencilKitDrawingArchive", &HybridMunimPencilkitSpec::appendPencilKitDrawingArchive);
+      prototype.registerHybridMethod("transformPencilKitDrawing", &HybridMunimPencilkitSpec::transformPencilKitDrawing);
+      prototype.registerHybridMethod("getPencilKitViewport", &HybridMunimPencilkitSpec::getPencilKitViewport);
+      prototype.registerHybridMethod("setPencilKitViewport", &HybridMunimPencilkitSpec::setPencilKitViewport);
+      prototype.registerHybridMethod("convertPencilKitInkColor", &HybridMunimPencilkitSpec::convertPencilKitInkColor);
     });
   }
 

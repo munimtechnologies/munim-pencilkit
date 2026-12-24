@@ -36,9 +36,12 @@ import type {
   PencilKitToolPickerEvent,
   PencilKitToolState,
   PencilKitToolStateInput,
+  PencilKitViewport,
+  PencilKitViewportInput,
 } from './types'
 
-export type { PencilKitViewRef } from './PencilKitView'
+export type { PencilKitViewProps, PencilKitViewRef } from './PencilKitView'
+
 
 export {
   decodePencilSamples,
@@ -70,6 +73,10 @@ export type {
   PencilKitSelectionChangeEvent,
   PencilKitTextSearchResult,
   PencilKitRenderEvent,
+  PencilKitRulerActiveEvent,
+  PencilKitToolPickerFrameEvent,
+  PencilKitViewport,
+  PencilKitViewportInput,
   PencilKitToolItem,
   PencilKitToolPickerAccessoryEvent,
   PencilKitToolPickerAccessoryItem,
@@ -326,6 +333,39 @@ export const PencilKitUtils = {
   /** The user's Apple Pencil settings (pencil-only drawing, hover preview, actions). */
   getApplePencilPreferences: (): ApplePencilPreferences =>
     MunimPencilkit.getApplePencilPreferences(),
+  /**
+   * The color PencilKit shows for an ink color when a drawing made in one
+   * appearance is viewed in the other. Returns #RRGGBBAA.
+   */
+  convertInkColor: (
+    color: string,
+    from: 'light' | 'dark',
+    to: 'light' | 'dark'
+  ): string =>
+    MunimPencilkit.convertPencilKitInkColor(
+      color,
+      from === 'dark',
+      to === 'dark'
+    ),
+  /** Adds a `PKDrawing` archive on top of the drawing. Undoable. */
+  appendDrawing: (viewId: number, archive: ArrayBuffer): Promise<void> =>
+    MunimPencilkit.appendPencilKitDrawingArchive(viewId, archive),
+  /** Transforms the whole drawing in canvas space. Undoable. */
+  transformDrawing: (
+    viewId: number,
+    transform: PencilKitAffineTransform
+  ): Promise<void> =>
+    MunimPencilkit.transformPencilKitDrawing(viewId, JSON.stringify(transform)),
+  /** Zoom scale, scroll position and visible part of the canvas. */
+  getViewport: async (viewId: number): Promise<PencilKitViewport> =>
+    JSON.parse(
+      await MunimPencilkit.getPencilKitViewport(viewId)
+    ) as PencilKitViewport,
+  setViewport: (
+    viewId: number,
+    viewport: PencilKitViewportInput
+  ): Promise<void> =>
+    MunimPencilkit.setPencilKitViewport(viewId, JSON.stringify(viewport)),
   setTool: (viewId: number, tool: PencilKitToolStateInput): void =>
     MunimPencilkit.setPencilKitTool(viewId, JSON.stringify(tool)),
   getTool: (viewId: number): PencilKitToolState =>

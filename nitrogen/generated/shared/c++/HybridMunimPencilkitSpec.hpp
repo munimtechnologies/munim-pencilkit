@@ -100,6 +100,11 @@ namespace margelo::nitro::munimpencilkit {
       virtual void removePencilSampleListener(double subscriptionId) = 0;
       virtual std::shared_ptr<Promise<void>> playPencilKitFeedback(double viewId, PencilKitFeedbackKind kind, double x, double y) = 0;
       virtual ApplePencilPreferences getApplePencilPreferences() = 0;
+      virtual std::shared_ptr<Promise<void>> appendPencilKitDrawingArchive(double viewId, const std::shared_ptr<ArrayBuffer>& archive) = 0;
+      virtual std::shared_ptr<Promise<void>> transformPencilKitDrawing(double viewId, const std::string& transformJson) = 0;
+      virtual std::shared_ptr<Promise<std::string>> getPencilKitViewport(double viewId) = 0;
+      virtual std::shared_ptr<Promise<void>> setPencilKitViewport(double viewId, const std::string& viewportJson) = 0;
+      virtual std::string convertPencilKitInkColor(const std::string& color, bool fromDark, bool toDark) = 0;
 
     protected:
       // Hybrid Setup

@@ -44,10 +44,11 @@ namespace margelo::nitro::munimpencilkit {
     bool prefersHoverToolPreview     SWIFT_PRIVATE;
     ApplePencilPreferredAction preferredTapAction     SWIFT_PRIVATE;
     ApplePencilPreferredAction preferredSqueezeAction     SWIFT_PRIVATE;
+    bool isPencilInputExpected     SWIFT_PRIVATE;
 
   public:
     ApplePencilPreferences() = default;
-    explicit ApplePencilPreferences(bool prefersPencilOnlyDrawing, bool prefersHoverToolPreview, ApplePencilPreferredAction preferredTapAction, ApplePencilPreferredAction preferredSqueezeAction): prefersPencilOnlyDrawing(prefersPencilOnlyDrawing), prefersHoverToolPreview(prefersHoverToolPreview), preferredTapAction(preferredTapAction), preferredSqueezeAction(preferredSqueezeAction) {}
+    explicit ApplePencilPreferences(bool prefersPencilOnlyDrawing, bool prefersHoverToolPreview, ApplePencilPreferredAction preferredTapAction, ApplePencilPreferredAction preferredSqueezeAction, bool isPencilInputExpected): prefersPencilOnlyDrawing(prefersPencilOnlyDrawing), prefersHoverToolPreview(prefersHoverToolPreview), preferredTapAction(preferredTapAction), preferredSqueezeAction(preferredSqueezeAction), isPencilInputExpected(isPencilInputExpected) {}
 
   public:
     friend bool operator==(const ApplePencilPreferences& lhs, const ApplePencilPreferences& rhs) = default;
@@ -66,7 +67,8 @@ namespace margelo::nitro {
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "prefersPencilOnlyDrawing"))),
         JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "prefersHoverToolPreview"))),
         JSIConverter<margelo::nitro::munimpencilkit::ApplePencilPreferredAction>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "preferredTapAction"))),
-        JSIConverter<margelo::nitro::munimpencilkit::ApplePencilPreferredAction>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "preferredSqueezeAction")))
+        JSIConverter<margelo::nitro::munimpencilkit::ApplePencilPreferredAction>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "preferredSqueezeAction"))),
+        JSIConverter<bool>::fromJSI(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "isPencilInputExpected")))
       );
     }
     static inline jsi::Value toJSI(jsi::Runtime& runtime, const margelo::nitro::munimpencilkit::ApplePencilPreferences& arg) {
@@ -75,6 +77,7 @@ namespace margelo::nitro {
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "prefersHoverToolPreview"), JSIConverter<bool>::toJSI(runtime, arg.prefersHoverToolPreview));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "preferredTapAction"), JSIConverter<margelo::nitro::munimpencilkit::ApplePencilPreferredAction>::toJSI(runtime, arg.preferredTapAction));
       obj.setProperty(runtime, PropNameIDCache::get(runtime, "preferredSqueezeAction"), JSIConverter<margelo::nitro::munimpencilkit::ApplePencilPreferredAction>::toJSI(runtime, arg.preferredSqueezeAction));
+      obj.setProperty(runtime, PropNameIDCache::get(runtime, "isPencilInputExpected"), JSIConverter<bool>::toJSI(runtime, arg.isPencilInputExpected));
       return obj;
     }
     static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
@@ -89,6 +92,7 @@ namespace margelo::nitro {
       if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "prefersHoverToolPreview")))) return false;
       if (!JSIConverter<margelo::nitro::munimpencilkit::ApplePencilPreferredAction>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "preferredTapAction")))) return false;
       if (!JSIConverter<margelo::nitro::munimpencilkit::ApplePencilPreferredAction>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "preferredSqueezeAction")))) return false;
+      if (!JSIConverter<bool>::canConvert(runtime, obj.getProperty(runtime, PropNameIDCache::get(runtime, "isPencilInputExpected")))) return false;
       return true;
     }
   };

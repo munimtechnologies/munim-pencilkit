@@ -18,8 +18,8 @@ public extension ApplePencilPreferences {
   /**
    * Create a new instance of `ApplePencilPreferences`.
    */
-  init(prefersPencilOnlyDrawing: Bool, prefersHoverToolPreview: Bool, preferredTapAction: ApplePencilPreferredAction, preferredSqueezeAction: ApplePencilPreferredAction) {
-    self.init(prefersPencilOnlyDrawing, prefersHoverToolPreview, preferredTapAction, preferredSqueezeAction)
+  init(prefersPencilOnlyDrawing: Bool, prefersHoverToolPreview: Bool, preferredTapAction: ApplePencilPreferredAction, preferredSqueezeAction: ApplePencilPreferredAction, isPencilInputExpected: Bool) {
+    self.init(prefersPencilOnlyDrawing, prefersHoverToolPreview, preferredTapAction, preferredSqueezeAction, isPencilInputExpected)
   }
 
   @inline(__always)
@@ -40,5 +40,10 @@ public extension ApplePencilPreferences {
   @inline(__always)
   var preferredSqueezeAction: ApplePencilPreferredAction {
     return self.__preferredSqueezeAction
+  }
+  
+  @inline(__always)
+  var isPencilInputExpected: Bool {
+    return self.__isPencilInputExpected
   }
 }

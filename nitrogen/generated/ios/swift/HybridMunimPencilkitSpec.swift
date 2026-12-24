@@ -56,6 +56,11 @@ public protocol HybridMunimPencilkitSpec_protocol: HybridObject {
   func removePencilSampleListener(subscriptionId: Double) throws -> Void
   func playPencilKitFeedback(viewId: Double, kind: PencilKitFeedbackKind, x: Double, y: Double) throws -> Promise<Void>
   func getApplePencilPreferences() throws -> ApplePencilPreferences
+  func appendPencilKitDrawingArchive(viewId: Double, archive: ArrayBuffer) throws -> Promise<Void>
+  func transformPencilKitDrawing(viewId: Double, transformJson: String) throws -> Promise<Void>
+  func getPencilKitViewport(viewId: Double) throws -> Promise<String>
+  func setPencilKitViewport(viewId: Double, viewportJson: String) throws -> Promise<Void>
+  func convertPencilKitInkColor(color: String, fromDark: Bool, toDark: Bool) throws -> String
 }
 
 public extension HybridMunimPencilkitSpec_protocol {

@@ -20,6 +20,11 @@ export interface ApplePencilPreferences {
   preferredTapAction: ApplePencilPreferredAction
   /** The squeeze action the user picked (Apple Pencil Pro). */
   preferredSqueezeAction: ApplePencilPreferredAction
+  /**
+   * True when the user is likely to write into text fields with Apple Pencil
+   * (Scribble) instead of typing (`UIScribbleInteraction.isPencilInputExpected`).
+   */
+  isPencilInputExpected: boolean
 }
 
 /**
@@ -194,4 +199,36 @@ export interface MunimPencilkit extends HybridObject<{ ios: 'swift' }> {
   ): Promise<void>
   /** The user's Apple Pencil settings, read when called. */
   getApplePencilPreferences(): ApplePencilPreferences
+
+  // Whole-drawing operations and viewport.
+
+  /**
+   * Adds the strokes of a `PKDrawing` archive on top (`PKDrawing.append`).
+   * Undoable. PencilKit engine only.
+   */
+  appendPencilKitDrawingArchive(
+    viewId: number,
+    archive: ArrayBuffer
+  ): Promise<void>
+  /**
+   * Applies a `PencilKitAffineTransform` to the whole drawing
+   * (`PKDrawing.transform(using:)`). Undoable. PencilKit engine only.
+   */
+  transformPencilKitDrawing(
+    viewId: number,
+    transformJson: string
+  ): Promise<void>
+  /** Resolves a `PencilKitViewport`. PencilKit engine only. */
+  getPencilKitViewport(viewId: number): Promise<string>
+  /** `viewportJson` is a `PencilKitViewportInput`. PencilKit engine only. */
+  setPencilKitViewport(viewId: number, viewportJson: string): Promise<void>
+  /**
+   * The ink color PencilKit shows for `color` when a drawing made in one
+   * appearance is viewed in the other (`PKInkingTool.convertColor`).
+   */
+  convertPencilKitInkColor(
+    color: string,
+    fromDark: boolean,
+    toDark: boolean
+  ): string
 }

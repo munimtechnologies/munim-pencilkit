@@ -45,15 +45,19 @@ import type {
   PencilKitRecognizedText,
   PencilKitRecognizeTextOptions,
   PencilKitRenderEvent,
+  PencilKitRulerActiveEvent,
   PencilKitSearchTextOptions,
   PencilKitSelectionChangeEvent,
   PencilKitStroke,
   PencilKitTextSearchResult,
   PencilKitToolPickerAccessoryEvent,
   PencilKitToolPickerEvent,
+  PencilKitToolPickerFrameEvent,
   PencilKitToolPickerItemEvent,
   PencilKitToolState,
   PencilKitToolStateInput,
+  PencilKitViewport,
+  PencilKitViewportInput,
 } from './types'
 
 type NativeEventPayload<T> = NativeSyntheticEvent<T>
@@ -328,6 +332,15 @@ interface NativePencilKitViewProps extends ViewProps {
   onPencilKitSelectionChange?: (
     event: NativeEventPayload<PencilKitSelectionChangeEvent>
   ) => void
+  onPencilKitToolPickerFrameChange?: (
+    event: NativeEventPayload<PencilKitToolPickerFrameEvent>
+  ) => void
+  onPencilKitRulerActiveChange?: (
+    event: NativeEventPayload<PencilKitRulerActiveEvent>
+  ) => void
+  onPencilKitViewportChange?: (
+    event: NativeEventPayload<PencilKitViewport>
+  ) => void
   onApplePencilCoalescedTouches?: (
     event: NativeEventPayload<ApplePencilCoalescedTouchesData>
   ) => void
@@ -421,6 +434,13 @@ export interface PencilKitViewRef {
   getDrawingArchive: () => Promise<ArrayBuffer>
   /** Replaces the drawing with `PKDrawing` archive bytes. Not undoable. */
   setDrawingArchive: (archive: ArrayBuffer) => Promise<void>
+  /** Adds a `PKDrawing` archive on top (`PKDrawing.append`). Undoable. */
+  appendDrawing: (archive: ArrayBuffer) => Promise<void>
+  /** Transforms the whole drawing in canvas space. Undoable. */
+  transformDrawing: (transform: PencilKitAffineTransform) => Promise<void>
+  /** Zoom scale, scroll position and visible part of the canvas. */
+  getViewport: () => Promise<PencilKitViewport>
+  setViewport: (viewport: PencilKitViewportInput) => Promise<void>
   /**
    * Plays feedback at `point` (view coordinates); Apple Pencil Pro plays it
    * in the pencil.
@@ -450,6 +470,12 @@ export interface PencilKitViewProps extends ViewProps {
   onDidFinishRendering?: (event: PencilKitRenderEvent) => void
   /** iOS 27+: the lasso selection changed. */
   onSelectionChange?: (event: PencilKitSelectionChangeEvent) => void
+  /** The tool picker moved, docked, appeared or disappeared. */
+  onToolPickerFrameChange?: (event: PencilKitToolPickerFrameEvent) => void
+  /** The ruler was switched on or off in the tool picker. */
+  onRulerActiveChange?: (event: PencilKitRulerActiveEvent) => void
+  /** The canvas scrolled or zoomed, up to once per frame. */
+  onViewportChange?: (viewport: PencilKitViewport) => void
   onApplePencilCoalescedTouches?: (
     data: ApplePencilCoalescedTouchesData
   ) => void
@@ -519,6 +545,9 @@ export const PencilKitView = forwardRef<PencilKitViewRef, PencilKitViewProps>(
       onToolPickerAccessoryPress,
       onDidFinishRendering,
       onSelectionChange,
+      onToolPickerFrameChange,
+      onRulerActiveChange,
+      onViewportChange,
       onApplePencilCoalescedTouches,
       onApplePencilPredictedTouches,
       onApplePencilEstimatedProperties,
@@ -763,6 +792,28 @@ export const PencilKitView = forwardRef<PencilKitViewRef, PencilKitViewProps>(
           run((id) => MunimPencilkit.getPencilKitDrawingArchive(id)),
         setDrawingArchive: (archive: ArrayBuffer) =>
           run((id) => MunimPencilkit.setPencilKitDrawingArchive(id, archive)),
+        appendDrawing: (archive: ArrayBuffer) =>
+          run((id) =>
+            MunimPencilkit.appendPencilKitDrawingArchive(id, archive)
+          ),
+        transformDrawing: (transform: PencilKitAffineTransform) =>
+          run((id) =>
+            MunimPencilkit.transformPencilKitDrawing(
+              id,
+              JSON.stringify(transform)
+            )
+          ),
+        getViewport: () =>
+          run(
+            async (id) =>
+              JSON.parse(
+                await MunimPencilkit.getPencilKitViewport(id)
+              ) as PencilKitViewport
+          ),
+        setViewport: (viewport: PencilKitViewportInput) =>
+          run((id) =>
+            MunimPencilkit.setPencilKitViewport(id, JSON.stringify(viewport))
+          ),
         playFeedback: (
           kind: PencilKitFeedbackKind,
           point: { x: number; y: number }
@@ -839,6 +890,21 @@ export const PencilKitView = forwardRef<PencilKitViewRef, PencilKitViewProps>(
         ) => {
           onSelectionChange?.(event.nativeEvent)
         },
+        onPencilKitToolPickerFrameChange: (
+          event: NativeEventPayload<PencilKitToolPickerFrameEvent>
+        ) => {
+          onToolPickerFrameChange?.(event.nativeEvent)
+        },
+        onPencilKitRulerActiveChange: (
+          event: NativeEventPayload<PencilKitRulerActiveEvent>
+        ) => {
+          onRulerActiveChange?.(event.nativeEvent)
+        },
+        onPencilKitViewportChange: (
+          event: NativeEventPayload<PencilKitViewport>
+        ) => {
+          onViewportChange?.(event.nativeEvent)
+        },
         onApplePencilCoalescedTouches: (
           event: NativeEventPayload<ApplePencilCoalescedTouchesData>
         ) => {
@@ -908,6 +974,9 @@ export const PencilKitView = forwardRef<PencilKitViewRef, PencilKitViewProps>(
         onToolPickerAccessoryPress,
         onDidFinishRendering,
         onSelectionChange,
+        onToolPickerFrameChange,
+        onRulerActiveChange,
+        onViewportChange,
         onApplePencilCoalescedTouches,
         onApplePencilPredictedTouches,
         onApplePencilEstimatedProperties,
@@ -960,6 +1029,19 @@ export const PencilKitView = forwardRef<PencilKitViewRef, PencilKitViewProps>(
         }
         onPencilKitSelectionChange={
           onSelectionChange ? callbacks.onPencilKitSelectionChange : undefined
+        }
+        onPencilKitToolPickerFrameChange={
+          onToolPickerFrameChange
+            ? callbacks.onPencilKitToolPickerFrameChange
+            : undefined
+        }
+        onPencilKitRulerActiveChange={
+          onRulerActiveChange
+            ? callbacks.onPencilKitRulerActiveChange
+            : undefined
+        }
+        onPencilKitViewportChange={
+          onViewportChange ? callbacks.onPencilKitViewportChange : undefined
         }
         onApplePencilCoalescedTouches={callbacks.onApplePencilCoalescedTouches}
         onApplePencilPredictedTouches={callbacks.onApplePencilPredictedTouches}

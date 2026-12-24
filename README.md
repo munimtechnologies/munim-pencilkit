@@ -150,7 +150,10 @@ throws (or, for Promise-returning calls, rejects with) a
 | Hover (`onApplePencilHover`, z-offset, altitude, azimuth) | 17.5+, hover-capable iPad (M2 and later) | Not supported |
 | Pencil haptics (`playFeedback`, squeeze/tap haptics) | 17.5+, Apple Pencil Pro (silent elsewhere: iPads have no Taptic Engine) | Not supported |
 | Apple Pencil settings (`getApplePencilPreferences`) | 17.5+ | Not supported |
-| Pinch-to-zoom (`minimumZoomScale` / `maximumZoomScale`) | 17.5+ | Not supported |
+| Pinch-to-zoom (`minimumZoomScale` / `maximumZoomScale`), viewport, large canvases | 17.5+ | Not supported |
+| Read-only canvas (`drawingEnabled`) | 18+ | Not supported |
+| Nib angle on ink tools (`azimuth`) | 26+ | Not supported |
+| Strokes from Bezier paths | 27+ (Xcode 27 build) | Not supported |
 
 ## 📦 Installation
 
@@ -374,6 +377,14 @@ Main React Native component for PencilKit integration with full Apple Pencil Pro
   content (`canvasViewDidFinishRendering`). Only wired up when you pass it.
 - `onSelectionChange` (function, iOS 27+): the lasso selection changed
   (`{ viewId, revision, strokeIds }`). Only wired up when you pass it.
+- `onToolPickerFrameChange` (function): the tool picker moved, docked, appeared
+  or disappeared (`{ viewId, visible, obscuredFrame }`). `obscuredFrame` is the
+  part of the view it covers (empty while it floats); use it to move your own
+  controls out of the way.
+- `onRulerActiveChange` (function): the ruler was switched in the tool picker
+  (`{ viewId, active }`)
+- `onViewportChange` (function): the canvas scrolled or zoomed
+  (`PencilKitViewport`). Only wired up when you pass it.
 - `onApplePencilHover` events now carry `phase`
   (`'began' | 'changed' | 'ended' | 'cancelled'`); `ended`/`cancelled` fire
   once when the pencil leaves hover range.
@@ -478,6 +489,15 @@ points in *stroke space* (apply `transform` for canvas coordinates) with
 `setStrokes`. For input, only `points[].location` is required. See the
 `PencilKitStroke` JSDoc for the defaults.
 
+`getStrokes({ interpolate: { by: 'distance', step: 4 } })` adds each stroke's
+`interpolatedPoints`: points along the curve PencilKit draws, every `step`
+points of length (or seconds with `by: 'time'`, or control points with
+`by: 'parametric'`).
+
+Whole drawings: `appendDrawing(archive)` adds another drawing's strokes on top
+and `transformDrawing({ a, b, c, d, tx, ty })` moves or scales everything. Both
+are one undo step.
+
 `getDrawing()` leaves `strokes` empty unless you pass
 `getDrawing({ includeStrokes: true })` or set `config.includeStrokesInDrawing`
 (which also covers `onDrawingSnapshot`), because stroke JSON is much larger
@@ -513,7 +533,8 @@ if (features?.handwritingRecognition) {
   and is one undo step. It runs off the main thread.
 - **Bézier paths**: `getStrokes({ includeBezierPaths: true })` adds each
   stroke's `bezierPath` (`PKStrokePath.bezierRepresentation`) as SVG path data
-  in stroke space.
+  in stroke space. On input, a stroke with a `bezierPath` and no `points` is
+  built from the curve, with `width` as its width.
 - **Handwriting recognition** (`PKStrokeRecognizer`):
 
 ```ts
@@ -608,7 +629,7 @@ await canvasRef.current?.playFeedback('pathCompleted', { x: 120, y: 80 })
 
 const prefs = PencilKitUtils.getApplePencilPreferences()
 // { prefersPencilOnlyDrawing, prefersHoverToolPreview,
-//   preferredTapAction, preferredSqueezeAction }
+//   preferredTapAction, preferredSqueezeAction, isPencilInputExpected }
 ```
 
 `kind` is `'alignment'` or `'pathCompleted'` (`UICanvasFeedbackGenerator`:
@@ -621,6 +642,8 @@ played at the pencil's hover position the same way.
 Honor `prefersPencilOnlyDrawing` with `drawingPolicy: 'default'` (PencilKit
 does this for you) and use `preferredSqueezeAction` /
 `preferredTapAction` to decide what your own squeeze / double-tap handlers do.
+`isPencilInputExpected` is true when the user is likely to write into text
+fields with Scribble; consider making them taller then.
 
 #### Zoom and change events
 
@@ -628,6 +651,13 @@ does this for you) and use `preferredSqueezeAction` /
   pinch-to-zoom (both default to 1). Set `scrollEnabled: true` too so a zoomed
   canvas can be panned. Strokes, selection and exports stay in canvas
   coordinates.
+- `config.contentSize` makes the canvas larger than the view (with
+  `scrollEnabled: true`). `getViewport()` resolves
+  `{ zoomScale, contentOffset, contentSize, visibleFrame }` and
+  `setViewport({ zoomScale?, contentOffset?, animated? })` moves there.
+- `config.drawingEnabled: false` (iOS 18+) makes the canvas read-only, and
+  `config.allowsScribble: false` stops Scribble from turning strokes near a text
+  field into text.
 - `config.drawingChangeThrottleMs` (default 32) throttles `onDrawingChange` /
   `onHistoryChange`: the first change of a burst is sent at once and the last
   is never dropped, so `revision` can skip values. Set 0 to get every change.
@@ -665,6 +695,23 @@ Tool items are fixed when a picker is created, so changing them rebuilds the
 picker. `null` restores the system picker. iOS 17 ignores both options.
 PencilKit does not draw with custom items: handle `onToolPickerItemChange` and
 the pencil input yourself.
+
+`{ type: 'systemDefaults' }` stands for the system's own tools, to extend them
+instead of replacing them. Custom items take `widthVariants`
+(`[{ width, systemImage }]`), and ink items take `azimuth` (nib angle, iOS 26+).
+
+These picker options work on every supported iOS:
+
+- `toolPickerAppearance` (`'light' | 'dark' | 'system'`): the picker's own look
+- `toolPickerInkAppearance`: the appearance its ink colors are shown for. Use
+  `'light'` when your paper stays white in dark mode.
+- `toolPickerShowsDrawingPolicyControls`: the "Draw with Finger" switch
+- `toolPickerStateAutosaveName`: remember the selected tool, colors and
+  position under this name
+
+`getCapabilities().tools.inkWidths` lists the width range and default of every
+ink, and `PencilKitUtils.convertInkColor(color, from, to)` tells which color
+PencilKit shows for an ink in the other appearance.
 
 #### Drawing Operations
 
@@ -917,6 +964,13 @@ interface PencilKitConfig {
   includeStrokesInDrawing?: boolean; // default: false — fill `strokes` in getDrawing()/onDrawingSnapshot
   maximumSupportedContentVersion?: 1 | 2 | 3 | 4 | 5 | 'latest' | null; // iOS 17+
   toolItems?: PencilKitToolItem[] | null; // iOS 18+ custom tool picker
+  toolPickerAppearance?: 'light' | 'dark' | 'system' | null;
+  toolPickerInkAppearance?: 'light' | 'dark' | 'system' | null;
+  toolPickerShowsDrawingPolicyControls?: boolean;
+  toolPickerStateAutosaveName?: string;
+  drawingEnabled?: boolean; // iOS 18+
+  contentSize?: { width: number; height: number };
+  allowsScribble?: boolean;
   toolPickerAccessoryItem?: { systemImage?: string; title?: string; identifier?: string } | null; // iOS 18+
   autoFocusToolPicker?: boolean; // default: true — see "Drawing Props"
   customStylusHistoryLimit?: number; // custom stylus undo depth, default 20
@@ -1323,7 +1377,7 @@ at launch on iOS 27 (Apple TN3187). The example app shows a minimal
 
 - iOS/iPadOS 17.5+ (iOS 27 for the stroke id, selection, erase-path and
   handwriting APIs)
-- React Native 0.75+ (the example uses 0.88.1)
+- React Native 0.75+ (the example uses 0.89.1)
 - react-native-nitro-modules 0.36.5+ (0.37.2+ recommended, see above)
 - Xcode 16+ (Xcode 27 for the iOS 27 APIs)
 - Apple Pencil (for full functionality)

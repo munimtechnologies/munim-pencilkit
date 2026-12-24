@@ -233,6 +233,7 @@ final class HybridMunimPencilkit: HybridMunimPencilkitSpec {
         "lasso": true,
         "toolPicker": supported,
         "toolItems": toolItems,
+        "inkWidths": Self.inkWidths(),
       ],
       "telemetry": [
         "pencilTouches": true,
@@ -257,6 +258,11 @@ final class HybridMunimPencilkit: HybridMunimPencilkitSpec {
         "pencilSampleStream": true,
         "pencilFeedback": true,
         "zoom": true,
+        "viewport": true,
+        "drawingEnabled": toolItems,
+        "interpolatedPoints": true,
+        "strokesFromBezierPath": Self.isIOS27FeatureSetAvailable,
+        "inkAzimuth": PencilKitNativeView.isHDRToolPickerColorAvailable,
       ],
       "contentVersion": [
         "maximum": PKContentVersion.pencilKitMaximumAvailable.rawValue
@@ -273,6 +279,19 @@ final class HybridMunimPencilkit: HybridMunimPencilkitSpec {
       ],
     ]
     return try Self.encodeJSONObject(capabilities, context: "capabilities")
+  }
+
+  private static func inkWidths() -> [String: Any] {
+    var result: [String: Any] = [:]
+    for name in PencilKitNativeView.availableInkTypeNames() {
+      guard let ink = PencilKitNativeView.inkType(fromString: name) else { continue }
+      result[name] = [
+        "minimum": Double(ink.validWidthRange.lowerBound),
+        "maximum": Double(ink.validWidthRange.upperBound),
+        "default": Double(ink.defaultWidth),
+      ]
+    }
+    return result
   }
 
   // MARK: Export / import
@@ -647,12 +666,14 @@ final class HybridMunimPencilkit: HybridMunimPencilkitSpec {
     return Promise.parallel(Self.asyncQueue) {
       let options = try Self.parseOptionalObject(optionsJson, fieldName: "optionsJson")
       let includeBezierPaths = options["includeBezierPaths"] as? Bool ?? false
+      let interpolation = try PencilKitInterpolation(options["interpolate"])
       let drawing = try Self.onMain { try Self.view(id).pencilKitDrawing() }
       return try Self.encodeJSONObject(
         [
           "strokes": PencilKitStrokeCodec.encode(
             drawing.strokes,
-            includeBezierPaths: includeBezierPaths
+            includeBezierPaths: includeBezierPaths,
+            interpolation: interpolation
           ),
           "requiredContentVersion": drawing.requiredContentVersion.rawValue,
         ],
@@ -966,9 +987,84 @@ final class HybridMunimPencilkit: HybridMunimPencilkitSpec {
         prefersPencilOnlyDrawing: UIPencilInteraction.prefersPencilOnlyDrawing,
         prefersHoverToolPreview: prefersHoverToolPreview,
         preferredTapAction: ApplePencilPreferredAction(fromString: tapAction) ?? .ignore,
-        preferredSqueezeAction: ApplePencilPreferredAction(fromString: squeezeAction) ?? .ignore
+        preferredSqueezeAction: ApplePencilPreferredAction(fromString: squeezeAction) ?? .ignore,
+        isPencilInputExpected: Self.isPencilInputExpected
       )
     }
+  }
+
+  private static var isPencilInputExpected: Bool {
+    #if os(visionOS)
+      return false
+    #else
+      return UIScribbleInteraction.isPencilInputExpected
+    #endif
+  }
+
+  // MARK: Whole-drawing operations and viewport
+
+  func appendPencilKitDrawingArchive(viewId: Double, archive: ArrayBuffer) throws -> Promise<Void> {
+    let id = Int(viewId)
+    guard archive.size <= PencilKitImportLimits.maxArchiveBytes else {
+      return Promise.rejected(
+        withError: PencilKitHybridError.inputTooLarge("archive", PencilKitImportLimits.maxArchiveBytes)
+      )
+    }
+    let data = archive.toData(copyIfNeeded: true)
+    return Promise.parallel(Self.asyncQueue) {
+      guard let drawing = try? PKDrawing(data: data) else {
+        throw PencilKitHybridError.invalidDrawing("archive is not a PKDrawing archive")
+      }
+      try Self.onMain {
+        let view = try Self.view(id)
+        let current = try view.pencilKitDrawing()
+        view.replaceDrawingUndoably(current.appending(drawing), actionName: "Add Drawing")
+      }
+    }
+  }
+
+  func transformPencilKitDrawing(viewId: Double, transformJson: String) throws -> Promise<Void> {
+    let id = Int(viewId)
+    return Promise.parallel(Self.asyncQueue) {
+      let object = try PencilKitJSONValidator.parseObject(transformJson, fieldName: "transformJson")
+      let transform = try PencilKitStrokeCodec.decodeTransform(object, context: "transform")
+      try Self.onMain {
+        let view = try Self.view(id)
+        let current = try view.pencilKitDrawing()
+        view.replaceDrawingUndoably(
+          current.transformed(using: transform),
+          actionName: "Transform Drawing"
+        )
+      }
+    }
+  }
+
+  func getPencilKitViewport(viewId: Double) throws -> Promise<String> {
+    let id = Int(viewId)
+    return Promise.parallel(Self.asyncQueue) {
+      try Self.onMain {
+        try Self.encodeJSONObject(try Self.view(id).viewportPayload(), context: "viewport")
+      }
+    }
+  }
+
+  func setPencilKitViewport(viewId: Double, viewportJson: String) throws -> Promise<Void> {
+    let id = Int(viewId)
+    return Promise.parallel(Self.asyncQueue) {
+      let object = try PencilKitJSONValidator.parseObject(viewportJson, fieldName: "viewportJson")
+      try Self.onMain { try Self.view(id).setViewport(object) }
+    }
+  }
+
+  func convertPencilKitInkColor(color: String, fromDark: Bool, toDark: Bool) throws -> String {
+    guard let parsed = UIColor.pencilKitCSSColor(color) else {
+      throw PencilKitHybridError.invalidOptions("color must be #RRGGBB or #RRGGBBAA")
+    }
+    return PKInkingTool.convertColor(
+      parsed,
+      from: fromDark ? .dark : .light,
+      to: toDark ? .dark : .light
+    ).pencilKitHexRGBA
   }
 
   // MARK: Apple Pencil capture
