@@ -1182,8 +1182,10 @@ strokes only among strokes.)
 iOS 27 also adds `getElementImage`, `replaceElementImage`,
 `setBackgroundColor`, `getSelection`, `setSelection`, `insertLink` and
 `insertLoupe`. The OS decides whether links and loupes can be added from code;
-when it refuses (iOS 27.3 does), the call rejects. On iOS 26 these calls reject with an error that names iOS 27; check
-`PaperKitUtils.getCapabilities().elements`.
+when it refuses (iOS 27.2 does), the call rejects. PaperKit drops the selection
+while an ink tool is active, so call `setTool({ type: 'lasso' })` before
+`setSelection`. On iOS 26 all of these reject with an error that names iOS 27;
+check `PaperKitUtils.getCapabilities().elements`.
 
 The view's ref also has `undo`, `redo`, `getHistory`, `getSelectedMarkup`,
 `setTool`, `getTool`, `setToolPickerVisible`, `showInsertMenu`,

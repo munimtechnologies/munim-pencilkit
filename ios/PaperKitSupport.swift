@@ -68,13 +68,16 @@ enum PaperKitSupport {
   }
 }
 
-enum PaperKitError: LocalizedError {
+enum PaperKitError: LocalizedError, CustomStringConvertible {
   case unsupported(String, Int)
   case invalidMarkup(String)
   case elementNotFound(String)
   case insertionRefused(String)
 
-  var errorDescription: String? {
+  var errorDescription: String? { description }
+
+  /// Nitro rejects with the error's description, so this is what JS sees.
+  var description: String {
     switch self {
     case .unsupported(let feature, let version):
       return "\(feature) requires iOS \(version) or later and an app built with the iOS \(version) SDK "
