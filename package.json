@@ -1,6 +1,6 @@
 {
   "name": "munim-pencilkit",
-  "version": "1.18.1",
+  "version": "1.19.0",
   "description": "React Native PencilKit and Apple Pencil (Pro) for iOS/iPadOS, built with Nitro Modules",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/module/index.js",
@@ -94,13 +94,28 @@
     "ip-address@10.x": "10.7.3",
     "terser@5.x": "5.51.4",
     "undici@7.x": "7.30.2",
-    "@jest/reporters": { "glob": "14.0.6" },
-    "jest-config": { "glob": "14.0.6" },
-    "jest-runtime": { "glob": "14.0.6" },
-    "react-native-builder-bob": { "glob": "14.0.6" },
-    "babel-plugin-module-resolver": { "glob": "14.0.6" },
-    "test-exclude@7.x": { "glob": "14.0.6", "minimatch": "11.0.22" },
-    "@ts-morph/common": { "minimatch": "11.0.22" },
+    "@jest/reporters": {
+      "glob": "14.0.6"
+    },
+    "jest-config": {
+      "glob": "14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "14.0.6"
+    },
+    "react-native-builder-bob": {
+      "glob": "14.0.6"
+    },
+    "babel-plugin-module-resolver": {
+      "glob": "14.0.6"
+    },
+    "test-exclude@7.x": {
+      "glob": "14.0.6",
+      "minimatch": "11.0.22"
+    },
+    "@ts-morph/common": {
+      "minimatch": "11.0.22"
+    },
     "@semantic-release/npm": {
       "npm": "npm:@semantic-release/error@4.0.0"
     }

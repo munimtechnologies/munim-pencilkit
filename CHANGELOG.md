@@ -1,3 +1,21 @@
+## [1.19.0](https://github.com/munimtechnologies/munim-pencilkit/compare/v1.18.1...v1.19.0) (2026-12-24)
+
+### ✨ Features
+
+* PaperKitView and headless PaperKit documents (iOS 26+) ([8252c64](https://github.com/munimtechnologies/munim-pencilkit/commit/8252c647fb1289be34a697ba7ab6cefda91fb46c))
+* PencilKit viewport, whole-drawing edits, interpolated strokes and more tool picker options ([42b3576](https://github.com/munimtechnologies/munim-pencilkit/commit/42b3576ca8c6712b33ec847b90456f6d1e7fda4f))
+
+### 📚 Documentation
+
+* Munim Technologies star-repo image instead of Expo's ([ca360a2](https://github.com/munimtechnologies/munim-pencilkit/commit/ca360a21c87a1b0bd987077dbdf56257bf37d6ab))
+* PaperKit selection needs the lasso tool; readable PaperKit errors in JS ([620be9c](https://github.com/munimtechnologies/munim-pencilkit/commit/620be9c9aba92ad9d70aba863f58182fb8714ad1))
+
+### 🛠️ Other changes
+
+* **deps:** React Native 0.89.1, security overrides for cross-spawn, glob, minimatch, terser and joi ([fd39186](https://github.com/munimtechnologies/munim-pencilkit/commit/fd39186bdcc33ab3ddb1c9726da68db64e6a5554))
+* **example:** PaperKit demo and self-test checks ([06f1d48](https://github.com/munimtechnologies/munim-pencilkit/commit/06f1d48b9de640d2565323abe2478bf16f9166c6))
+* **example:** Podfile.lock for React Native 0.89.1 ([4ce23da](https://github.com/munimtechnologies/munim-pencilkit/commit/4ce23dafceb6e0e70745ad9306995b44f6761378))
+
 ## [1.18.1](https://github.com/munimtechnologies/munim-pencilkit/compare/v1.18.0...v1.18.1) (2026-11-17)
 
 ### 🛠️ Other changes
