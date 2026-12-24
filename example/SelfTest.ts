@@ -6,6 +6,8 @@ import {
   type PencilKitViewRef,
 } from 'munim-pencilkit';
 import { benchmarkArchive, describeArchiveBenchmark } from './Benchmarks';
+import { runPaperKitSelfTest, type PaperKitEventLog } from './PaperKitSelfTest';
+import type { PaperKitViewRef } from 'munim-pencilkit';
 
 /**
  * Device self-test for the stroke, selection, erase and recognition APIs.
@@ -227,6 +229,11 @@ export async function runSelfTest(
   canvas: PencilKitViewRef,
   viewId: number,
   selectionEvents: PencilKitSelectionChangeEvent[],
+  paperKit: {
+    canvas: PaperKitViewRef | null;
+    pdf: PaperKitViewRef | null;
+    events: PaperKitEventLog;
+  },
 ): Promise<SelfTestResult> {
   const startedAt = new Date().toISOString();
   const checks: SelfTestCheck[] = [];
@@ -794,6 +801,14 @@ export async function runSelfTest(
       JSON.stringify({ pen, dark }),
     );
   });
+
+  await runPaperKitSelfTest(
+    { check, expect },
+    paperKit.canvas,
+    paperKit.pdf,
+    paperKit.events,
+    baseStrokes,
+  );
 
   const passed = checks.filter(entry => entry.pass).length;
   const result: SelfTestResult = {
