@@ -140,6 +140,9 @@ final class TouchForwardingCanvasView: PKCanvasView {
   @objc var onPencilKitToolPickerAccessoryPress: RCTDirectEventBlock?
   @objc var onPencilKitDidFinishRendering: RCTDirectEventBlock?
   @objc var onPencilKitSelectionChange: RCTDirectEventBlock?
+  @objc var onPencilKitToolPickerFrameChange: RCTDirectEventBlock?
+  @objc var onPencilKitRulerActiveChange: RCTDirectEventBlock?
+  @objc var onPencilKitViewportChange: RCTDirectEventBlock?
 
   private let importedImageView = UIImageView()
   private let canvasView = TouchForwardingCanvasView()
@@ -165,6 +168,12 @@ final class TouchForwardingCanvasView: PKCanvasView {
   /// iOS 26+: `PKToolPicker.colorMaximumLinearExposure` (HDR ink colors).
   private var colorMaximumLinearExposure: CGFloat?
   private var pickerDefaultColorMaximumLinearExposure: CGFloat?
+  /// `toolPicker*` config values as the app sent them.
+  private var pickerOptions: [String: Any] = [:]
+  private var allowsScribble = true
+  #if !os(visionOS)
+  private var scribbleInteraction: UIScribbleInteraction?
+  #endif
   private var lastToolPickerPayload: NSDictionary?
   private var lastSelectedToolItemIdentifier: String?
   private var includeStrokesInDrawing = false
@@ -339,6 +348,7 @@ final class TouchForwardingCanvasView: PKCanvasView {
       picker.maximumSupportedContentVersion = maximumContentVersion
     }
     applyColorMaximumLinearExposure(to: picker)
+    applyPickerOptions(to: picker)
     picker.addObserver(canvasView)
     picker.addObserver(self)
     toolPicker = picker
@@ -373,7 +383,7 @@ final class TouchForwardingCanvasView: PKCanvasView {
   /// first responder, i.e. the keyboard belongs to someone else.
   /// Only counts a text input in `window`: nil-targeted actions go to the key
   /// window, which under the UIScene lifecycle can belong to another scene.
-  private static func isTextInputFocused(in window: UIWindow?) -> Bool {
+  static func isTextInputFocused(in window: UIWindow?) -> Bool {
     capturedFirstResponder = nil
     UIApplication.shared.sendAction(
       #selector(UIResponder.munimPencilKitCaptureFirstResponder(_:)),
@@ -425,6 +435,34 @@ final class TouchForwardingCanvasView: PKCanvasView {
 
   func toolPickerVisibilityDidChange(_ toolPicker: PKToolPicker) {
     emitToolPickerChange()
+    emitToolPickerFrameChange(toolPicker)
+  }
+
+  func toolPickerFramesObscuredDidChange(_ toolPicker: PKToolPicker) {
+    emitToolPickerFrameChange(toolPicker)
+  }
+
+  func toolPickerIsRulerActiveDidChange(_ toolPicker: PKToolPicker) {
+    guard viewId.intValue > 0 else { return }
+    onPencilKitRulerActiveChange?([
+      "viewId": viewId.intValue,
+      "active": toolPicker.isRulerActive,
+    ])
+  }
+
+  /// The part of this view the picker covers. Empty when it floats (regular
+  /// width) or is hidden; docked at the bottom on compact widths.
+  private func emitToolPickerFrameChange(_ toolPicker: PKToolPicker) {
+    guard viewId.intValue > 0, let onPencilKitToolPickerFrameChange else { return }
+    let obscured = toolPicker.frameObscured(in: self)
+    let frame = obscured.isNull || obscured.isInfinite ? .zero : obscured
+    onPencilKitToolPickerFrameChange([
+      "viewId": viewId.intValue,
+      "visible": toolPicker.isVisible,
+      "obscuredFrame": [
+        "x": frame.minX, "y": frame.minY, "width": frame.width, "height": frame.height,
+      ],
+    ])
   }
 
   override func didMoveToWindow() {
@@ -441,10 +479,22 @@ final class TouchForwardingCanvasView: PKCanvasView {
 
   @available(iOS 18.0, *)
   private func makeToolPickerItems() -> [PKToolPickerItem]? {
-    guard let toolItemsConfig else { return nil }
+    return toolItemsConfig.map(Self.makeToolPickerItems)
+  }
+
+  @available(iOS 18.0, *)
+  static func makeToolPickerItems(_ configs: [[String: Any]]) -> [PKToolPickerItem] {
     var items: [PKToolPickerItem] = []
-    for (index, config) in toolItemsConfig.enumerated() {
-      if let item = Self.makeToolPickerItem(config) {
+    for (index, config) in configs.enumerated() {
+      if config["type"] as? String == "systemDefaults" {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, visionOS 26.0, *) {
+          items.append(contentsOf: PKToolPicker.defaultToolItems)
+          continue
+        }
+        #endif
+        items.append(contentsOf: PKToolPicker().toolItems)
+      } else if let item = Self.makeToolPickerItem(config) {
         items.append(item)
       } else {
         NSLog("[munim-pencilkit] ignoring invalid toolItems[%d]", index)
@@ -466,12 +516,25 @@ final class TouchForwardingCanvasView: PKCanvasView {
         let parsedInkType = Self.inkType(fromString: rawInkType)
       else { return nil }
       let color = (config["color"] as? String).flatMap(UIColor.pencilKitCSSColor)
-      let item = PKToolPickerInkingItem(
+      var item = PKToolPickerInkingItem(
         type: parsedInkType,
         color: color,
         width: validWidth,
         identifier: identifier
       )
+      #if compiler(>=6.2)
+      if #available(iOS 26.0, visionOS 26.0, *),
+        let azimuth = (config["azimuth"] as? NSNumber)?.doubleValue, azimuth.isFinite
+      {
+        item = PKToolPickerInkingItem(
+          type: parsedInkType,
+          color: color,
+          width: validWidth,
+          azimuth: CGFloat(azimuth),
+          identifier: identifier
+        )
+      }
+      #endif
       if let allowsColorSelection = config["allowsColorSelection"] as? Bool {
         item.allowsColorSelection = allowsColorSelection
       }
@@ -520,6 +583,13 @@ final class TouchForwardingCanvasView: PKCanvasView {
         if controls.contains("width") { options.insert(.width) }
         if controls.contains("opacity") { options.insert(.opacity) }
         configuration.toolAttributeControls = options
+      }
+      for variant in config["widthVariants"] as? [[String: Any]] ?? [] {
+        guard let variantWidth = (variant["width"] as? NSNumber)?.doubleValue,
+          variantWidth.isFinite, variantWidth > 0,
+          let image = (variant["systemImage"] as? String).flatMap({ UIImage(systemName: $0) })
+        else { continue }
+        configuration.widthVariants[CGFloat(variantWidth)] = image
       }
       return PKToolPickerCustomItem(configuration: configuration)
     default:
@@ -574,7 +644,7 @@ final class TouchForwardingCanvasView: PKCanvasView {
   }
 
   @available(iOS 18.0, *)
-  private static func toolItemType(_ item: PKToolPickerItem) -> String {
+  static func toolItemType(_ item: PKToolPickerItem) -> String {
     switch item {
     case is PKToolPickerInkingItem: return "ink"
     case is PKToolPickerEraserItem: return "eraser"
@@ -607,7 +677,7 @@ final class TouchForwardingCanvasView: PKCanvasView {
   }
 
   @available(iOS 18.0, *)
-  private static func toolItem(matching tool: PKTool, in items: [PKToolPickerItem]) -> PKToolPickerItem? {
+  static func toolItem(matching tool: PKTool, in items: [PKToolPickerItem]) -> PKToolPickerItem? {
     if let inkingTool = tool as? PKInkingTool {
       return items.first {
         ($0 as? PKToolPickerInkingItem)?.inkingTool.inkType == inkingTool.inkType
@@ -752,6 +822,101 @@ final class TouchForwardingCanvasView: PKCanvasView {
     if config.keys.contains("toolItems") || config.keys.contains("toolPickerAccessoryItem") {
       applyToolItemsConfig(config)
     }
+    let pickerKeys = [
+      "toolPickerAppearance", "toolPickerInkAppearance", "toolPickerShowsDrawingPolicyControls",
+      "toolPickerStateAutosaveName",
+    ]
+    if pickerKeys.contains(where: config.keys.contains) {
+      for key in pickerKeys { config[key].map { pickerOptions[key] = $0 } }
+      if let toolPicker { applyPickerOptions(to: toolPicker) }
+    }
+    if let drawingEnabled = config["drawingEnabled"] as? Bool, #available(iOS 18.0, *) {
+      canvasView.isDrawingEnabled = drawingEnabled
+    }
+    if let size = config["contentSize"] as? [String: Any],
+      let width = (size["width"] as? NSNumber)?.doubleValue,
+      let height = (size["height"] as? NSNumber)?.doubleValue,
+      width.isFinite, height.isFinite, width > 0, height > 0, width <= 100_000, height <= 100_000
+    {
+      let zoom = canvasView.zoomScale
+      canvasView.contentSize = CGSize(width: width * zoom, height: height * zoom)
+    }
+    if let allowsScribble = config["allowsScribble"] as? Bool {
+      applyAllowsScribble(allowsScribble)
+    }
+  }
+
+  /// Scribble may take over pencil strokes that start near a text field. With
+  /// `allowsScribble: false` the canvas tells it not to start here.
+  private func applyAllowsScribble(_ allowed: Bool) {
+    allowsScribble = allowed
+    #if !os(visionOS)
+    if allowed {
+      if let scribbleInteraction { canvasView.removeInteraction(scribbleInteraction) }
+      scribbleInteraction = nil
+    } else if scribbleInteraction == nil {
+      let interaction = UIScribbleInteraction(delegate: self)
+      canvasView.addInteraction(interaction)
+      scribbleInteraction = interaction
+    }
+    #endif
+  }
+
+  // MARK: Viewport
+
+  /// A `PencilKitViewport`. Main thread only; PencilKit engine only.
+  func viewportPayload() throws -> [String: Any] {
+    _ = try pencilKitDrawing()
+    let zoom = max(canvasView.zoomScale, 0.0001)
+    let offset = canvasView.contentOffset
+    return [
+      "viewId": viewId.intValue,
+      "zoomScale": zoom,
+      "contentOffset": ["x": offset.x, "y": offset.y],
+      "contentSize": [
+        "width": canvasView.contentSize.width / zoom,
+        "height": canvasView.contentSize.height / zoom,
+      ],
+      "visibleFrame": [
+        "x": offset.x / zoom,
+        "y": offset.y / zoom,
+        "width": canvasView.bounds.width / zoom,
+        "height": canvasView.bounds.height / zoom,
+      ],
+    ]
+  }
+
+  /// `zoomScale` (clamped to the configured range), then `contentOffset` in
+  /// view points.
+  func setViewport(_ object: [String: Any]) throws {
+    _ = try pencilKitDrawing()
+    let animated = object["animated"] as? Bool ?? false
+    let zoom = try PencilKitStrokeCodec.finiteNumber(object["zoomScale"], context: "zoomScale")
+    var offset: CGPoint?
+    if let raw = object["contentOffset"], !(raw is NSNull) {
+      guard let point = raw as? [String: Any],
+        let x = try PencilKitStrokeCodec.finiteNumber(point["x"], context: "contentOffset.x"),
+        let y = try PencilKitStrokeCodec.finiteNumber(point["y"], context: "contentOffset.y")
+      else {
+        throw PencilKitHybridError.invalidOptions("contentOffset must be { x, y }")
+      }
+      offset = CGPoint(x: x, y: y)
+    }
+    if let zoom {
+      let scale = min(max(CGFloat(zoom), canvasView.minimumZoomScale), canvasView.maximumZoomScale)
+      canvasView.setZoomScale(scale, animated: animated)
+    }
+    if let offset { canvasView.setContentOffset(offset, animated: animated) }
+  }
+
+  func scrollViewDidScroll(_ scrollView: UIScrollView) { emitViewportChange() }
+  func scrollViewDidZoom(_ scrollView: UIScrollView) { emitViewportChange() }
+
+  private func emitViewportChange() {
+    guard let onPencilKitViewportChange, viewId.intValue > 0,
+      let payload = try? viewportPayload()
+    else { return }
+    onPencilKitViewportChange(payload)
   }
 
   /// PKCanvasView zooms its own content once the scales differ from 1.
@@ -769,6 +934,33 @@ final class TouchForwardingCanvasView: PKCanvasView {
     let zoom = min(max(canvasView.zoomScale, minimumScale), maximumScale)
     if zoom != canvasView.zoomScale {
       canvasView.setZoomScale(zoom, animated: false)
+    }
+  }
+
+  /// Only options the app set are applied, so the system defaults (and a
+  /// shared iOS 17 picker's state) stay as they are otherwise.
+  private func applyPickerOptions(to picker: PKToolPicker) {
+    if let appearance = pickerOptions["toolPickerAppearance"] {
+      picker.overrideUserInterfaceStyle = Self.interfaceStyle(appearance as? String)
+    }
+    if let appearance = pickerOptions["toolPickerInkAppearance"] {
+      picker.colorUserInterfaceStyle = Self.interfaceStyle(appearance as? String)
+    }
+    if let flag = pickerOptions["toolPickerShowsDrawingPolicyControls"] as? Bool {
+      picker.showsDrawingPolicyControls = flag
+    }
+    if let name = pickerOptions["toolPickerStateAutosaveName"] as? String, !name.isEmpty,
+      picker.stateAutosaveName != name
+    {
+      picker.stateAutosaveName = name
+    }
+  }
+
+  private static func interfaceStyle(_ name: String?) -> UIUserInterfaceStyle {
+    switch name {
+    case "light": return .light
+    case "dark": return .dark
+    default: return .unspecified
     }
   }
 
@@ -1109,11 +1301,20 @@ final class TouchForwardingCanvasView: PKCanvasView {
         "setPencilKitTool requires the PencilKit engine; disable useCustomStylusView"
       )
     }
+    let newTool = try Self.makeTool(object)
+    // Update the picker first: the canvas observes it, and a picker left on
+    // the old tool would put it back the next time it's shown or tapped.
+    syncToolPickerSelection(to: newTool, itemIdentifier: object["itemIdentifier"] as? String)
+    canvasView.tool = newTool
+    emitToolPickerChange()
+  }
+
+  /// Parses a `PencilKitToolState`.
+  static func makeTool(_ object: [String: Any]) throws -> PKTool {
     guard let type = object["type"] as? String else {
       throw PencilKitHybridError.invalidOptions("tool type must be ink, eraser, or lasso")
     }
 
-    let newTool: PKTool
     switch type {
     case "ink":
       guard
@@ -1136,7 +1337,15 @@ final class TouchForwardingCanvasView: PKCanvasView {
       guard width.isFinite, width > 0, width <= 512 else {
         throw PencilKitHybridError.invalidOptions("ink width must be finite and between 0 and 512")
       }
-      newTool = PKInkingTool(inkType, color: color, width: width)
+      let tool = PKInkingTool(inkType, color: color, width: width)
+      #if compiler(>=6.2)
+      if #available(iOS 26.0, visionOS 26.0, *),
+        let azimuth = try PencilKitStrokeCodec.finiteNumber(object["azimuth"], context: "azimuth")
+      {
+        return PKInkingTool(inkType, color: color, width: width, azimuth: CGFloat(azimuth))
+      }
+      #endif
+      return tool
     case "eraser":
       let rawEraserType = object["eraserType"] as? String ?? "bitmap"
       let eraserType: PKEraserTool.EraserType
@@ -1155,31 +1364,36 @@ final class TouchForwardingCanvasView: PKCanvasView {
             "eraser width must be finite and between 0 and 512"
           )
         }
-        newTool = PKEraserTool(eraserType, width: width)
+        return PKEraserTool(eraserType, width: width)
       } else {
-        newTool = PKEraserTool(eraserType)
+        return PKEraserTool(eraserType)
       }
     case "lasso":
-      newTool = PKLassoTool()
+      return PKLassoTool()
     default:
       throw PencilKitHybridError.invalidOptions("tool type must be ink, eraser, or lasso")
     }
-    // Update the picker first: the canvas observes it, and a picker left on
-    // the old tool would put it back the next time it's shown or tapped.
-    syncToolPickerSelection(to: newTool, itemIdentifier: object["itemIdentifier"] as? String)
-    canvasView.tool = newTool
-    emitToolPickerChange()
   }
 
   func currentToolStatePayload() -> [String: Any] {
-    let tool = canvasView.tool
+    return Self.toolPayload(canvasView.tool)
+  }
+
+  /// A `PencilKitToolState`.
+  static func toolPayload(_ tool: PKTool) -> [String: Any] {
     if let inkingTool = tool as? PKInkingTool {
-      return [
+      var payload: [String: Any] = [
         "type": "ink",
         "inkType": Self.inkTypeString(inkingTool.inkType),
         "color": inkingTool.color.pencilKitHexRGBA,
         "width": Double(inkingTool.width),
       ]
+      #if compiler(>=6.2)
+      if #available(iOS 26.0, visionOS 26.0, *) {
+        payload["azimuth"] = Double(inkingTool.azimuth)
+      }
+      #endif
+      return payload
     }
     if let eraserTool = tool as? PKEraserTool {
       return [
@@ -1977,6 +2191,14 @@ final class TouchForwardingCanvasView: PKCanvasView {
     ])
   }
 }
+
+#if !os(visionOS)
+extension PencilKitNativeView: UIScribbleInteractionDelegate {
+  func scribbleInteraction(_ interaction: UIScribbleInteraction, shouldBeginAt location: CGPoint) -> Bool {
+    return allowsScribble
+  }
+}
+#endif
 
 extension UIResponder {
   /// Target of a nil-targeted action used to find the current first responder.

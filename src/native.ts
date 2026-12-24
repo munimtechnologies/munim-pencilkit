@@ -40,6 +40,10 @@ const ASYNC_METHODS = new Set<string>([
   'getPencilKitDrawingArchive',
   'setPencilKitDrawingArchive',
   'playPencilKitFeedback',
+  'appendPencilKitDrawingArchive',
+  'transformPencilKitDrawing',
+  'getPencilKitViewport',
+  'setPencilKitViewport',
 ])
 
 const unsupportedNativeModule = new Proxy(

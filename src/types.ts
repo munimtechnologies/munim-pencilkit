@@ -264,16 +264,62 @@ export interface PencilKitStroke {
   /** iOS 27+: per-stroke render state (needs PKContentVersion 5). */
   renderState?: { grainOffset?: { x: number; y: number } }
   /**
-   * iOS 27+, output only, with `getStrokes({ includeBezierPaths: true })`:
-   * the path's curve (`PKStrokePath.bezierRepresentation`) as SVG path data
-   * (absolute M/L/Q/C/Z) in stroke space.
+   * iOS 27+: the path's curve as SVG path data (absolute M/L/Q/C/Z) in stroke
+   * space. In output, only with `getStrokes({ includeBezierPaths: true })`
+   * (`PKStrokePath.bezierRepresentation`). In input, used to build the stroke
+   * when `points` is empty, with `width` as its width; rejected before iOS 27.
    */
   bezierPath?: string
+  /**
+   * Output only, with `getStrokes({ interpolate })`: points along the curve
+   * PencilKit draws, in stroke space (`points` are only its control points).
+   */
+  interpolatedPoints?: PencilKitPoint[]
 }
 
 export interface PencilKitGetStrokesOptions {
   /** iOS 27+: fill each stroke's `bezierPath`. Ignored on older iOS. */
   includeBezierPaths?: boolean
+  /**
+   * Fill each stroke's `interpolatedPoints`: one point every `step` points of
+   * length (`distance`, the default), seconds (`time`) or control points
+   * (`parametric`).
+   */
+  interpolate?: { by?: 'distance' | 'time' | 'parametric'; step: number }
+}
+
+/** What part of the canvas is visible. Canvas coordinates unless noted. */
+export interface PencilKitViewport {
+  viewId: number
+  zoomScale: number
+  /** The scroll position, in view points (canvas coordinates x `zoomScale`). */
+  contentOffset: { x: number; y: number }
+  contentSize: { width: number; height: number }
+  visibleFrame: PencilKitRect
+}
+
+/** Input for `setViewport`. `zoomScale` is applied before `contentOffset`. */
+export interface PencilKitViewportInput {
+  /** Clamped to `minimumZoomScale`...`maximumZoomScale`. */
+  zoomScale?: number
+  /** In view points. */
+  contentOffset?: { x: number; y: number }
+  animated?: boolean
+}
+
+export interface PencilKitToolPickerFrameEvent {
+  viewId: number
+  visible: boolean
+  /**
+   * The part of the view the tool picker covers. Empty when the picker floats
+   * or is hidden; it docks at the bottom in compact widths.
+   */
+  obscuredFrame: PencilKitRect
+}
+
+export interface PencilKitRulerActiveEvent {
+  viewId: number
+  active: boolean
 }
 
 /** A point of an eraser path: `{ x, y }` or a stroke point. Canvas space. */
@@ -391,9 +437,13 @@ export type PencilKitToolItem =
       inkType: PencilKitInkType
       color?: string
       width?: number
+      /** iOS 26+: nib angle in radians, for inks that have one (reed). */
+      azimuth?: number
       identifier?: string
       allowsColorSelection?: boolean
     }
+  /** The system's own tool set, to extend it with other items. */
+  | { type: 'systemDefaults' }
   | { type: 'eraser'; eraserType?: PencilKitEraserType; width?: number }
   | { type: 'lasso' }
   | { type: 'ruler' }
@@ -412,6 +462,8 @@ export type PencilKitToolItem =
       defaultWidth?: number
       allowsColorSelection?: boolean
       controls?: Array<'width' | 'opacity'>
+      /** The widths offered in the tool's popover, each with an SF Symbol. */
+      widthVariants?: Array<{ width: number; systemImage: string }>
     }
 
 export interface PencilKitToolPickerAccessoryItem {
@@ -534,6 +586,32 @@ export interface PencilKitConfig {
    * or on `setToolPickerVisible(true)`.
    */
   autoFocusToolPicker?: boolean
+  /** Light or dark tool picker chrome. Default: the app's appearance. */
+  toolPickerAppearance?: 'light' | 'dark' | 'system' | null
+  /**
+   * The appearance the picker's ink colors are shown for. Use `light` when the
+   * canvas always has light paper, even in dark mode.
+   */
+  toolPickerInkAppearance?: 'light' | 'dark' | 'system' | null
+  /** Show the picker's "Draw with Finger" switch. Default true. */
+  toolPickerShowsDrawingPolicyControls?: boolean
+  /**
+   * Saves and restores the picker's state (selected tool, colors, position)
+   * under this name. Pickers with the same name share it.
+   */
+  toolPickerStateAutosaveName?: string
+  /** iOS 18+: false makes the canvas read-only without hiding it. Default true. */
+  drawingEnabled?: boolean
+  /**
+   * PencilKit engine: the canvas size in points, when larger than the view.
+   * Needs `scrollEnabled: true` to pan.
+   */
+  contentSize?: { width: number; height: number }
+  /**
+   * False stops Scribble from turning pencil strokes that start on the canvas,
+   * near a text field, into text. Default true (the system decides).
+   */
+  allowsScribble?: boolean
   /** Custom stylus engine: max undo (and redo) entries. Default 20. */
   customStylusHistoryLimit?: number
   /**
@@ -616,6 +694,8 @@ export type PencilKitToolState =
       inkType: PencilKitInkType
       color: string
       width: number
+      /** iOS 26+: nib angle in radians, for inks that have one (reed). */
+      azimuth?: number
     }
   | { type: 'eraser'; eraserType?: PencilKitEraserType; width?: number }
   | { type: 'lasso' }
@@ -675,6 +755,13 @@ export interface PencilKitCapabilities {
     toolPicker: boolean
     /** iOS 18+: `config.toolItems` is supported. */
     toolItems?: boolean
+    /** PencilKit's width range and default for each ink, in points. */
+    inkWidths?: Partial<
+      Record<
+        PencilKitInkType,
+        { minimum: number; maximum: number; default: number }
+      >
+    >
   }
   telemetry: {
     pencilTouches: boolean
@@ -715,6 +802,16 @@ export interface PencilKitCapabilities {
     pencilFeedback?: boolean
     /** `config.minimumZoomScale` / `maximumZoomScale`. */
     zoom?: boolean
+    /** `getViewport` / `setViewport` / `onViewportChange` / `config.contentSize`. */
+    viewport?: boolean
+    /** iOS 18: `config.drawingEnabled`. */
+    drawingEnabled?: boolean
+    /** `getStrokes({ interpolate })`. */
+    interpolatedPoints?: boolean
+    /** iOS 27: strokes built from `bezierPath`. */
+    strokesFromBezierPath?: boolean
+    /** iOS 26: `azimuth` on ink tools. */
+    inkAzimuth?: boolean
   }
   /** Highest PKContentVersion the OS can render. */
   contentVersion?: { maximum: number }

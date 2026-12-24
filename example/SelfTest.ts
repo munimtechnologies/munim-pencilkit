@@ -206,8 +206,22 @@ const diffStrokes = (
 const sameIds = (a: string[], b: string[]): boolean =>
   a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
+const SELF_TEST_CONFIG = {
+  allowsFingerDrawing: true,
+  allowsPencilOnlyDrawing: false,
+  isRulerActive: false,
+  drawingPolicy: 'anyInput',
+} as const;
+
 const delay = (ms: number) =>
   new Promise<void>(resolve => setTimeout(() => resolve(), ms));
+
+type CheckOutcome = string | { pass: boolean; detail: string };
+
+export interface SelfTestChecker {
+  check: (name: string, body: () => Promise<CheckOutcome>) => Promise<void>;
+  expect: (pass: boolean, detail: string) => { pass: boolean; detail: string };
+}
 
 export async function runSelfTest(
   canvas: PencilKitViewRef,
@@ -216,10 +230,7 @@ export async function runSelfTest(
 ): Promise<SelfTestResult> {
   const startedAt = new Date().toISOString();
   const checks: SelfTestCheck[] = [];
-  const check = async (
-    name: string,
-    body: () => Promise<string | { pass: boolean; detail: string }>,
-  ) => {
+  const check = async (name: string, body: () => Promise<CheckOutcome>) => {
     try {
       const outcome = await body();
       checks.push(
@@ -656,6 +667,133 @@ export async function runSelfTest(
       }
     },
   );
+
+  await check('getStrokes({ interpolate }) samples the curve', async () => {
+    await canvas.setStrokes(baseStrokes);
+    const [coarse] = await canvas.getStrokes({ interpolate: { step: 20 } });
+    const [fine] = await canvas.getStrokes({
+      interpolate: { by: 'distance', step: 5 },
+    });
+    const counts = [
+      coarse?.interpolatedPoints?.length ?? 0,
+      fine?.interpolatedPoints?.length ?? 0,
+    ] as const;
+    return expect(
+      counts[0] > 5 && counts[1] > counts[0] * 3,
+      `260 pt stroke: ${counts[0]} points at 20 pt, ${counts[1]} at 5 pt`,
+    );
+  });
+
+  await check('strokes can be built from a Bezier path', async () => {
+    await canvas.clearDrawing();
+    await canvas.appendStrokes([
+      {
+        points: [],
+        bezierPath: 'M 20 20 C 80 20 80 120 200 120',
+        ink: { inkType: 'pen', color: '#111827' },
+        tool: { type: 'pen', width: 4, color: '#111827' },
+        color: '#111827',
+        width: 4,
+      },
+    ]);
+    const [stroke] = await canvas.getStrokes();
+    return expect(
+      (stroke?.points.length ?? 0) > 2 &&
+        (stroke?.renderBounds?.width ?? 0) > 150,
+      `${stroke?.points.length} points, ${JSON.stringify(stroke?.renderBounds)}`,
+    );
+  });
+
+  await check('appendDrawing and transformDrawing are undoable', async () => {
+    await canvas.setStrokes(baseStrokes);
+    const archive = await canvas.getDrawingArchive();
+    await canvas.appendDrawing(archive);
+    const doubled = (await canvas.getStrokes()).length;
+    const before = (await canvas.getDrawing()).bounds;
+    await canvas.transformDrawing({ a: 1, b: 0, c: 0, d: 1, tx: 30, ty: 10 });
+    const moved = (await canvas.getDrawing()).bounds;
+    await canvas.undo();
+    await canvas.undo();
+    const undone = (await canvas.getStrokes()).length;
+    return expect(
+      doubled === 6 && Math.abs(moved.x - before.x - 30) < 1 && undone === 3,
+      JSON.stringify({ doubled, dx: moved.x - before.x, undone }),
+    );
+  });
+
+  await check('viewport reads and sets zoom and offset', async () => {
+    PencilKitUtils.setConfig(viewId, {
+      ...SELF_TEST_CONFIG,
+      minimumZoomScale: 1,
+      maximumZoomScale: 3,
+      scrollEnabled: true,
+      contentSize: { width: 2000, height: 2000 },
+    });
+    await canvas.setViewport({
+      zoomScale: 2,
+      contentOffset: { x: 100, y: 60 },
+    });
+    const viewport = await canvas.getViewport();
+    await canvas.setViewport({ zoomScale: 1, contentOffset: { x: 0, y: 0 } });
+    return expect(
+      viewport.zoomScale === 2 &&
+        viewport.contentOffset.x === 100 &&
+        viewport.visibleFrame.x === 50 &&
+        Math.abs(viewport.contentSize.width - 2000) < 1,
+      JSON.stringify(viewport),
+    );
+  });
+
+  await check('tool picker, drawing and Scribble options apply', async () => {
+    PencilKitUtils.setConfig(viewId, {
+      ...SELF_TEST_CONFIG,
+      toolPickerAppearance: 'dark',
+      toolPickerInkAppearance: 'light',
+      toolPickerShowsDrawingPolicyControls: false,
+      toolPickerStateAutosaveName: 'selftest',
+      drawingEnabled: false,
+      allowsScribble: false,
+      toolItems: [
+        { type: 'systemDefaults' },
+        {
+          type: 'custom',
+          identifier: 'stamp',
+          name: 'Stamp',
+          widthVariants: [{ width: 5, systemImage: 'star' }],
+        },
+      ],
+    });
+    PencilKitUtils.setConfig(viewId, {
+      ...SELF_TEST_CONFIG,
+      toolPickerAppearance: null,
+      toolPickerInkAppearance: null,
+      toolPickerShowsDrawingPolicyControls: true,
+      drawingEnabled: true,
+      allowsScribble: true,
+      toolItems: null,
+    });
+    await canvas.setTool({
+      type: 'ink',
+      inkType: 'reed',
+      color: '#111827',
+      width: 12,
+      azimuth: 0.5,
+    });
+    const tool = await canvas.getTool();
+    return expect(
+      tool.type === 'ink' && Math.abs((tool.azimuth ?? 0) - 0.5) < 0.01,
+      JSON.stringify(tool),
+    );
+  });
+
+  await check('ink widths and color conversion', async () => {
+    const pen = capabilities.tools.inkWidths?.pen;
+    const dark = PencilKitUtils.convertInkColor('#000000', 'light', 'dark');
+    return expect(
+      pen != null && pen.minimum < pen.maximum && dark === '#FFFFFFFF',
+      JSON.stringify({ pen, dark }),
+    );
+  });
 
   const passed = checks.filter(entry => entry.pass).length;
   const result: SelfTestResult = {

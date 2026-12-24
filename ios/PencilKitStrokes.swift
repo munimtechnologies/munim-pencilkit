@@ -24,8 +24,23 @@ enum PencilKitStrokeLimits {
 enum PencilKitStrokeCodec {
   // MARK: Encoding
 
-  static func encode(_ strokes: [PKStroke], includeBezierPaths: Bool = false) -> [[String: Any]] {
-    return strokes.map { encode($0, includeBezierPaths: includeBezierPaths) }
+  static func encode(
+    _ strokes: [PKStroke],
+    includeBezierPaths: Bool = false,
+    interpolation: PencilKitInterpolation? = nil
+  ) throws -> [[String: Any]] {
+    var remaining = PencilKitStrokeLimits.maxTotalPoints
+    return try strokes.map { stroke in
+      var result = encode(stroke, includeBezierPaths: includeBezierPaths)
+      if let interpolation {
+        result["interpolatedPoints"] = try interpolation.encode(stroke.path, remaining: &remaining)
+      }
+      return result
+    }
+  }
+
+  static func encode(_ strokes: [PKStroke]) -> [[String: Any]] {
+    return strokes.map { encode($0) }
   }
 
   static func encode(_ stroke: PKStroke, includeBezierPaths: Bool = false) -> [String: Any] {
@@ -36,30 +51,7 @@ enum PencilKitStrokeCodec {
     var widthSum: CGFloat = 0
     for point in stroke.path {
       widthSum += point.size.width
-      var encoded: [String: Any] = [
-        "location": ["x": point.location.x, "y": point.location.y],
-        "timeOffset": point.timeOffset,
-        "size": ["width": point.size.width, "height": point.size.height],
-        "opacity": point.opacity,
-        "force": point.force,
-        "azimuth": point.azimuth,
-        "altitude": point.altitude,
-        "secondaryScale": point.secondaryScale,
-        // Legacy PencilKitPoint fields.
-        "pressure": point.force,
-        "timestamp": point.timeOffset,
-      ]
-      #if compiler(>=6.2)
-      if #available(iOS 26.0, *) {
-        encoded["threshold"] = point.threshold
-      }
-      #endif
-      #if compiler(>=6.4)
-      if #available(iOS 27.0, *) {
-        encoded["lateralJitter"] = point.lateralJitter
-      }
-      #endif
-      points.append(encoded)
+      points.append(encode(point))
     }
     let width = points.isEmpty ? 0 : Double(widthSum / CGFloat(points.count))
     let transform = stroke.transform
@@ -114,6 +106,33 @@ enum PencilKitStrokeCodec {
     }
     #endif
     return result
+  }
+
+  static func encode(_ point: PKStrokePoint) -> [String: Any] {
+    var encoded: [String: Any] = [
+      "location": ["x": point.location.x, "y": point.location.y],
+      "timeOffset": point.timeOffset,
+      "size": ["width": point.size.width, "height": point.size.height],
+      "opacity": point.opacity,
+      "force": point.force,
+      "azimuth": point.azimuth,
+      "altitude": point.altitude,
+      "secondaryScale": point.secondaryScale,
+      // Legacy PencilKitPoint fields.
+      "pressure": point.force,
+      "timestamp": point.timeOffset,
+    ]
+    #if compiler(>=6.2)
+    if #available(iOS 26.0, *) {
+      encoded["threshold"] = point.threshold
+    }
+    #endif
+    #if compiler(>=6.4)
+    if #available(iOS 27.0, *) {
+      encoded["lateralJitter"] = point.lateralJitter
+    }
+    #endif
+    return encoded
   }
 
   /// The legacy `PencilKitTool.type` union only has pen/pencil/marker for inks.
@@ -185,6 +204,10 @@ enum PencilKitStrokeCodec {
       throw PencilKitHybridError.invalidOptions("\(context) width must be between 0 and 512")
     }
 
+    var object = object
+    if (object["points"] as? [Any])?.isEmpty ?? true, let bezierPath = object["bezierPath"] as? String {
+      object["points"] = try pointsFromBezierPath(bezierPath, width: fallbackWidth, context: context)
+    }
     guard let rawPoints = object["points"] as? [Any], !rawPoints.isEmpty else {
       throw PencilKitHybridError.invalidOptions("\(context).points must be a non-empty array")
     }
@@ -292,6 +315,31 @@ enum PencilKitStrokeCodec {
       return PKStroke(ink: pkInk, path: path, transform: transform, mask: mask, randomSeed: randomSeed)
     }
     return PKStroke(ink: pkInk, path: path, transform: transform, mask: mask)
+  }
+
+  /// iOS 27: PencilKit's own Bezier-to-stroke conversion, as point objects.
+  private static func pointsFromBezierPath(
+    _ string: String,
+    width: Double,
+    context: String
+  ) throws -> [[String: Any]] {
+    #if compiler(>=6.4)
+    if #available(iOS 27.0, visionOS 27.0, *) {
+      let bezierPath = try PencilKitPathCodec.decode(string, context: "\(context).bezierPath")
+      return PKStrokePath(bezierPath: bezierPath, creationDate: Date()) { point in
+        PKStrokePoint(
+          location: point.location,
+          timeOffset: Double(point.index) / 120,
+          size: CGSize(width: width, height: width),
+          opacity: 1,
+          force: 1,
+          azimuth: 0,
+          altitude: .pi / 2
+        )
+      }.map { encode($0) }
+    }
+    #endif
+    throw PencilKitHybridError.unsupported("Creating a stroke from bezierPath")
   }
 
   /// Returns nil when absent; throws when present but not a UUID string.
@@ -438,6 +486,44 @@ enum PencilKitStrokeCodec {
       throw PencilKitHybridError.invalidOptions("\(context) must be finite")
     }
     return double
+  }
+}
+
+/// `getStrokes({ interpolate })`: samples along the rendered curve
+/// (`PKStrokePath.interpolatedPoints`).
+struct PencilKitInterpolation {
+  let stride: PKStrokePath.InterpolatedSlice.Stride
+
+  init?(_ raw: Any?) throws {
+    guard let raw, !(raw is NSNull) else { return nil }
+    guard let object = raw as? [String: Any],
+      let step = try PencilKitStrokeCodec.finiteNumber(object["step"], context: "interpolate.step"),
+      step >= 0.001
+    else {
+      throw PencilKitHybridError.invalidOptions("interpolate needs a step of at least 0.001")
+    }
+    switch object["by"] as? String ?? "distance" {
+    case "distance": stride = .distance(CGFloat(step))
+    case "time": stride = .time(step)
+    case "parametric": stride = .parametricStep(CGFloat(step))
+    default:
+      throw PencilKitHybridError.invalidOptions("interpolate.by must be distance, time or parametric")
+    }
+  }
+
+  func encode(_ path: PKStrokePath, remaining: inout Int) throws -> [[String: Any]] {
+    var points: [[String: Any]] = []
+    guard !path.isEmpty else { return points }
+    for point in path.interpolatedPoints(by: stride) {
+      remaining -= 1
+      guard remaining >= 0 else {
+        throw PencilKitHybridError.invalidOptions(
+          "interpolation exceeds \(PencilKitStrokeLimits.maxTotalPoints) points; use a larger step"
+        )
+      }
+      points.append(PencilKitStrokeCodec.encode(point))
+    }
+    return points
   }
 }
 

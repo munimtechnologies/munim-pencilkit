@@ -29,5 +29,8 @@ RCT_EXPORT_VIEW_PROPERTY(onPencilKitToolPickerItemChange, RCTDirectEventBlock)
 RCT_EXPORT_VIEW_PROPERTY(onPencilKitToolPickerAccessoryPress, RCTDirectEventBlock)
 RCT_EXPORT_VIEW_PROPERTY(onPencilKitDidFinishRendering, RCTDirectEventBlock)
 RCT_EXPORT_VIEW_PROPERTY(onPencilKitSelectionChange, RCTDirectEventBlock)
+RCT_EXPORT_VIEW_PROPERTY(onPencilKitToolPickerFrameChange, RCTDirectEventBlock)
+RCT_EXPORT_VIEW_PROPERTY(onPencilKitRulerActiveChange, RCTDirectEventBlock)
+RCT_EXPORT_VIEW_PROPERTY(onPencilKitViewportChange, RCTDirectEventBlock)
 
 @end

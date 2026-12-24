@@ -405,6 +405,46 @@ namespace margelo::nitro::munimpencilkit {
       auto __value = std::move(__result.value());
       return __value;
     }
+    inline std::shared_ptr<Promise<void>> appendPencilKitDrawingArchive(double viewId, const std::shared_ptr<ArrayBuffer>& archive) override {
+      auto __result = _swiftPart.appendPencilKitDrawingArchive(std::forward<decltype(viewId)>(viewId), ArrayBufferHolder(archive));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<void>> transformPencilKitDrawing(double viewId, const std::string& transformJson) override {
+      auto __result = _swiftPart.transformPencilKitDrawing(std::forward<decltype(viewId)>(viewId), transformJson);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<std::string>> getPencilKitViewport(double viewId) override {
+      auto __result = _swiftPart.getPencilKitViewport(std::forward<decltype(viewId)>(viewId));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::shared_ptr<Promise<void>> setPencilKitViewport(double viewId, const std::string& viewportJson) override {
+      auto __result = _swiftPart.setPencilKitViewport(std::forward<decltype(viewId)>(viewId), viewportJson);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
+    inline std::string convertPencilKitInkColor(const std::string& color, bool fromDark, bool toDark) override {
+      auto __result = _swiftPart.convertPencilKitInkColor(color, std::forward<decltype(fromDark)>(fromDark), std::forward<decltype(toDark)>(toDark));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      auto __value = std::move(__result.value());
+      return __value;
+    }
 
   private:
     MunimPencilkit::HybridMunimPencilkitSpec_cxx _swiftPart;
