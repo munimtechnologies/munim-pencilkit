@@ -28,9 +28,12 @@ import {
   type PencilKitSelectionChangeEvent,
   type PencilKitToolState,
   type PencilKitViewRef,
+  type PaperKitViewRef,
 } from 'munim-pencilkit';
 import { runSelfTest, selfTestAutoRun } from './SelfTest';
 import { benchmarkArchive, describeArchiveBenchmark } from './Benchmarks';
+import { PaperKitDemo } from './PaperKitDemo';
+import type { PaperKitEventLog } from './PaperKitSelfTest';
 
 interface SampleStats {
   batches: number;
@@ -102,6 +105,14 @@ function App(): React.JSX.Element {
   const [haptics, setHaptics] = useState(true);
   const [pencilLog, setPencilLog] = useState('No squeeze / double tap yet');
   const canvasSize = useRef({ width: 0, height: 0 });
+  const [showPaperKit, setShowPaperKit] = useState(false);
+  const paperRef = useRef<PaperKitViewRef>(null);
+  const paperPdfRef = useRef<PaperKitViewRef>(null);
+  const paperEvents = useRef<PaperKitEventLog>({
+    changes: [],
+    selections: [],
+    errors: [],
+  });
 
   // Samples arrive about once per frame; render the summary 4x a second.
   const onPencilSamples = useCallback((batch: ApplePencilSampleBatch) => {
@@ -171,7 +182,19 @@ function App(): React.JSX.Element {
     setStatus('Self-test running...');
     selectionEvents.current = [];
     try {
-      const result = await runSelfTest(canvas, viewId, selectionEvents.current);
+      // The PaperKit checks need its view on screen.
+      setShowPaperKit(true);
+      await new Promise<void>(resolve => setTimeout(() => resolve(), 1500));
+      const result = await runSelfTest(
+        canvas,
+        viewId,
+        selectionEvents.current,
+        {
+          canvas: paperRef.current,
+          pdf: paperPdfRef.current,
+          events: paperEvents.current,
+        },
+      );
       const failures = result.checks
         .filter(entry => !entry.pass)
         .map(entry => entry.name);
@@ -350,6 +373,10 @@ function App(): React.JSX.Element {
 
         <View style={styles.row}>
           <Button label="Run self-test" onPress={startSelfTest} />
+          <Button
+            label={showPaperKit ? 'Hide PaperKit' : 'PaperKit (iOS 26)'}
+            onPress={() => setShowPaperKit(value => !value)}
+          />
           <Button
             label="Undo"
             onPress={() =>
@@ -760,6 +787,14 @@ function App(): React.JSX.Element {
           setViewReady(true);
         }}
       />
+      {showPaperKit ? (
+        <PaperKitDemo
+          canvasRef={paperRef}
+          pdfRef={paperPdfRef}
+          events={paperEvents.current}
+          onStatus={setStatus}
+        />
+      ) : null}
     </View>
   );
 }
