@@ -19,4 +19,20 @@ public final class MunimPencilkitAutolinking {
       return __cxxWrapped.getCxxPart()
     }()
   }
+  
+  public static func createPaperKitDocument() -> bridge.std__shared_ptr_HybridPaperKitDocumentSpec_ {
+    let hybridObject = HybridPaperKitDocument()
+    return { () -> bridge.std__shared_ptr_HybridPaperKitDocumentSpec_ in
+      let __cxxWrapped = hybridObject.getCxxWrapper()
+      return __cxxWrapped.getCxxPart()
+    }()
+  }
+  
+  public static func createPaperKitCanvas() -> bridge.std__shared_ptr_HybridPaperKitCanvasSpec_ {
+    let hybridObject = HybridPaperKitCanvas()
+    return { () -> bridge.std__shared_ptr_HybridPaperKitCanvasSpec_ in
+      let __cxxWrapped = hybridObject.getCxxWrapper()
+      return __cxxWrapped.getCxxPart()
+    }()
+  }
 }

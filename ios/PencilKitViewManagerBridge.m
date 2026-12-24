@@ -34,3 +34,9 @@ RCT_EXPORT_VIEW_PROPERTY(onPencilKitRulerActiveChange, RCTDirectEventBlock)
 RCT_EXPORT_VIEW_PROPERTY(onPencilKitViewportChange, RCTDirectEventBlock)
 
 @end
+
+@interface RCT_EXTERN_REMAP_MODULE(PaperKitView, PaperKitViewManager, RCTViewManager)
+
+RCT_EXPORT_VIEW_PROPERTY(canvasId, NSNumber)
+
+@end

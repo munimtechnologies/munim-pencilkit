@@ -264,6 +264,7 @@ final class HybridMunimPencilkit: HybridMunimPencilkitSpec {
         "strokesFromBezierPath": Self.isIOS27FeatureSetAvailable,
         "inkAzimuth": PencilKitNativeView.isHDRToolPickerColorAvailable,
       ],
+      "paperKit": PaperKitSupport.capabilities(),
       "contentVersion": [
         "maximum": PKContentVersion.pencilKitMaximumAvailable.rawValue
       ],

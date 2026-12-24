@@ -42,6 +42,17 @@ import type {
 
 export type { PencilKitViewProps, PencilKitViewRef } from './PencilKitView'
 
+export {
+  PaperKitView,
+  type PaperKitViewProps,
+  type PaperKitViewRef,
+} from './PaperKitView'
+export {
+  createPaperKitDocument,
+  PaperKitUtils,
+  type PaperKitDocument,
+} from './paperkit'
+export type * from './paperkitTypes'
 
 export {
   decodePencilSamples,

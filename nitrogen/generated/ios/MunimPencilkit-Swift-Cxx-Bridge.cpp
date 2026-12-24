@@ -9,6 +9,8 @@
 
 // Include C++ implementation defined types
 #include "HybridMunimPencilkitSpecSwift.hpp"
+#include "HybridPaperKitCanvasSpecSwift.hpp"
+#include "HybridPaperKitDocumentSpecSwift.hpp"
 #include "MunimPencilkit-Swift-Cxx-Umbrella.hpp"
 #include <NitroModules/NitroDefines.hpp>
 
@@ -67,6 +69,70 @@ namespace margelo::nitro::munimpencilkit::bridge::swift {
     }
     #endif
     MunimPencilkit::HybridMunimPencilkitSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    return swiftPart.toUnsafe();
+  }
+  
+  // pragma MARK: std::function<void(const std::optional<std::string>& /* result */)>
+  Func_void_std__optional_std__string_ create_Func_void_std__optional_std__string_(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimPencilkit::Func_void_std__optional_std__string_::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::optional<std::string>& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridPaperKitDocumentSpec>
+  std::shared_ptr<HybridPaperKitDocumentSpec> create_std__shared_ptr_HybridPaperKitDocumentSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    MunimPencilkit::HybridPaperKitDocumentSpec_cxx swiftPart = MunimPencilkit::HybridPaperKitDocumentSpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::munimpencilkit::HybridPaperKitDocumentSpecSwift>(swiftPart);
+  }
+  void* NON_NULL get_std__shared_ptr_HybridPaperKitDocumentSpec_(std__shared_ptr_HybridPaperKitDocumentSpec_ cppType) {
+    std::shared_ptr<margelo::nitro::munimpencilkit::HybridPaperKitDocumentSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::munimpencilkit::HybridPaperKitDocumentSpecSwift>(cppType);
+    #ifdef NITRO_DEBUG
+    if (swiftWrapper == nullptr) [[unlikely]] {
+      throw std::runtime_error("Class \"HybridPaperKitDocumentSpec\" is not implemented in Swift!");
+    }
+    #endif
+    MunimPencilkit::HybridPaperKitDocumentSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    return swiftPart.toUnsafe();
+  }
+  
+  // pragma MARK: std::function<void(const std::string& /* type */, const std::string& /* payloadJson */)>
+  Func_void_std__string_std__string create_Func_void_std__string_std__string(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimPencilkit::Func_void_std__string_std__string::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::string& type, const std::string& payloadJson) mutable -> void {
+      swiftClosure.call(type, payloadJson);
+    };
+  }
+  
+  // pragma MARK: std::function<void(bool /* result */)>
+  Func_void_bool create_Func_void_bool(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimPencilkit::Func_void_bool::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](bool result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
+  // pragma MARK: std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>& /* result */)>
+  Func_void_std__optional_std__shared_ptr_ArrayBuffer__ create_Func_void_std__optional_std__shared_ptr_ArrayBuffer__(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = MunimPencilkit::Func_void_std__optional_std__shared_ptr_ArrayBuffer__::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::optional<std::shared_ptr<ArrayBuffer>>& result) mutable -> void {
+      swiftClosure.call(result);
+    };
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridPaperKitCanvasSpec>
+  std::shared_ptr<HybridPaperKitCanvasSpec> create_std__shared_ptr_HybridPaperKitCanvasSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    MunimPencilkit::HybridPaperKitCanvasSpec_cxx swiftPart = MunimPencilkit::HybridPaperKitCanvasSpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::munimpencilkit::HybridPaperKitCanvasSpecSwift>(swiftPart);
+  }
+  void* NON_NULL get_std__shared_ptr_HybridPaperKitCanvasSpec_(std__shared_ptr_HybridPaperKitCanvasSpec_ cppType) {
+    std::shared_ptr<margelo::nitro::munimpencilkit::HybridPaperKitCanvasSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::munimpencilkit::HybridPaperKitCanvasSpecSwift>(cppType);
+    #ifdef NITRO_DEBUG
+    if (swiftWrapper == nullptr) [[unlikely]] {
+      throw std::runtime_error("Class \"HybridPaperKitCanvasSpec\" is not implemented in Swift!");
+    }
+    #endif
+    MunimPencilkit::HybridPaperKitCanvasSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
     return swiftPart.toUnsafe();
   }
 

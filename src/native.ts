@@ -81,6 +81,14 @@ const unsupportedNativeModule = new Proxy(
           deviceMotion: false,
         },
         strokes: false,
+        paperKit: {
+          supported: false,
+          minimumIOSVersion: '26.0',
+          elements: false,
+          adornments: false,
+          selectionIds: false,
+          scrollConfiguration: false,
+        },
       }),
   },
   {

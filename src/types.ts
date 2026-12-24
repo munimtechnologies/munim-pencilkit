@@ -73,6 +73,7 @@ export interface ApplePencilHoverData {
   timestamp: number
 }
 
+import type { PaperKitCapabilities } from './paperkitTypes'
 import type { ApplePencilPreferredAction } from './specs/munim-pencilkit.nitro'
 
 export type {
@@ -813,6 +814,8 @@ export interface PencilKitCapabilities {
     /** iOS 26: `azimuth` on ink tools. */
     inkAzimuth?: boolean
   }
+  /** PaperKit (`PaperKitView`, `createPaperKitDocument`). */
+  paperKit?: PaperKitCapabilities
   /** Highest PKContentVersion the OS can render. */
   contentVersion?: { maximum: number }
   /** Native import/export size limits, in bytes/pixels (iOS only). */
