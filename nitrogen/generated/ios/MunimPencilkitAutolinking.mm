@@ -11,6 +11,8 @@
 #import <type_traits>
 
 #include "HybridMunimPencilkitSpecSwift.hpp"
+#include "HybridPaperKitDocumentSpecSwift.hpp"
+#include "HybridPaperKitCanvasSpecSwift.hpp"
 
 @interface MunimPencilkitAutolinking : NSObject
 @end
@@ -25,6 +27,20 @@
     "MunimPencilkit",
     []() -> std::shared_ptr<HybridObject> {
       std::shared_ptr<HybridMunimPencilkitSpec> hybridObject = MunimPencilkit::MunimPencilkitAutolinking::createMunimPencilkit();
+      return hybridObject;
+    }
+  );
+  HybridObjectRegistry::registerHybridObjectConstructor(
+    "PaperKitDocument",
+    []() -> std::shared_ptr<HybridObject> {
+      std::shared_ptr<HybridPaperKitDocumentSpec> hybridObject = MunimPencilkit::MunimPencilkitAutolinking::createPaperKitDocument();
+      return hybridObject;
+    }
+  );
+  HybridObjectRegistry::registerHybridObjectConstructor(
+    "PaperKitCanvas",
+    []() -> std::shared_ptr<HybridObject> {
+      std::shared_ptr<HybridPaperKitCanvasSpec> hybridObject = MunimPencilkit::MunimPencilkitAutolinking::createPaperKitCanvas();
       return hybridObject;
     }
   );

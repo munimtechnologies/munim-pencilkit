@@ -14,14 +14,24 @@ namespace margelo::nitro::munimpencilkit { struct ApplePencilPreferences; }
 namespace NitroModules { class ArrayBufferHolder; }
 // Forward declaration of `HybridMunimPencilkitSpec` to properly resolve imports.
 namespace margelo::nitro::munimpencilkit { class HybridMunimPencilkitSpec; }
+// Forward declaration of `HybridPaperKitCanvasSpec` to properly resolve imports.
+namespace margelo::nitro::munimpencilkit { class HybridPaperKitCanvasSpec; }
+// Forward declaration of `HybridPaperKitDocumentSpec` to properly resolve imports.
+namespace margelo::nitro::munimpencilkit { class HybridPaperKitDocumentSpec; }
 
 // Forward declarations of Swift defined types
 // Forward declaration of `HybridMunimPencilkitSpec_cxx` to properly resolve imports.
 namespace MunimPencilkit { class HybridMunimPencilkitSpec_cxx; }
+// Forward declaration of `HybridPaperKitCanvasSpec_cxx` to properly resolve imports.
+namespace MunimPencilkit { class HybridPaperKitCanvasSpec_cxx; }
+// Forward declaration of `HybridPaperKitDocumentSpec_cxx` to properly resolve imports.
+namespace MunimPencilkit { class HybridPaperKitDocumentSpec_cxx; }
 
 // Include C++ defined types
 #include "ApplePencilPreferences.hpp"
 #include "HybridMunimPencilkitSpec.hpp"
+#include "HybridPaperKitCanvasSpec.hpp"
+#include "HybridPaperKitDocumentSpec.hpp"
 #include <NitroModules/ArrayBuffer.hpp>
 #include <NitroModules/ArrayBufferHolder.hpp>
 #include <NitroModules/Promise.hpp>
@@ -30,6 +40,7 @@ namespace MunimPencilkit { class HybridMunimPencilkitSpec_cxx; }
 #include <exception>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -299,6 +310,211 @@ namespace margelo::nitro::munimpencilkit::bridge::swift {
   }
   inline Result_ApplePencilPreferences_ create_Result_ApplePencilPreferences_(const std::exception_ptr& error) noexcept {
     return Result<ApplePencilPreferences>::withError(error);
+  }
+  
+  // pragma MARK: std::optional<std::string>
+  /**
+   * Specialized version of `std::optional<std::string>`.
+   */
+  using std__optional_std__string_ = std::optional<std::string>;
+  inline std::optional<std::string> create_std__optional_std__string_(const std::string& value) noexcept {
+    return std::optional<std::string>(value);
+  }
+  inline bool has_value_std__optional_std__string_(const std::optional<std::string>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::string get_std__optional_std__string_(const std::optional<std::string>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<std::optional<std::string>>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<std::optional<std::string>>>`.
+   */
+  using std__shared_ptr_Promise_std__optional_std__string___ = std::shared_ptr<Promise<std::optional<std::string>>>;
+  inline std::shared_ptr<Promise<std::optional<std::string>>> create_std__shared_ptr_Promise_std__optional_std__string___() noexcept {
+    return Promise<std::optional<std::string>>::create();
+  }
+  inline PromiseHolder<std::optional<std::string>> wrap_std__shared_ptr_Promise_std__optional_std__string___(std::shared_ptr<Promise<std::optional<std::string>>> promise) noexcept {
+    return PromiseHolder<std::optional<std::string>>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const std::optional<std::string>& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const std::optional<std::string>&)>`.
+   */
+  using Func_void_std__optional_std__string_ = std::function<void(const std::optional<std::string>& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::optional<std::string>& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__optional_std__string__Wrapper final {
+  public:
+    explicit Func_void_std__optional_std__string__Wrapper(std::function<void(const std::optional<std::string>& /* result */)>&& func): _function(std::make_unique<std::function<void(const std::optional<std::string>& /* result */)>>(std::move(func))) {}
+    inline void call(std::optional<std::string> result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::optional<std::string>& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__optional_std__string_ create_Func_void_std__optional_std__string_(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__optional_std__string__Wrapper wrap_Func_void_std__optional_std__string_(Func_void_std__optional_std__string_ value) noexcept {
+    return Func_void_std__optional_std__string__Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::optional<std::shared_ptr<ArrayBuffer>>
+  /**
+   * Specialized version of `std::optional<std::shared_ptr<ArrayBuffer>>`.
+   */
+  using std__optional_std__shared_ptr_ArrayBuffer__ = std::optional<std::shared_ptr<ArrayBuffer>>;
+  inline std::optional<std::shared_ptr<ArrayBuffer>> create_std__optional_std__shared_ptr_ArrayBuffer__(const std::shared_ptr<ArrayBuffer>& value) noexcept {
+    return std::optional<std::shared_ptr<ArrayBuffer>>(value);
+  }
+  inline bool has_value_std__optional_std__shared_ptr_ArrayBuffer__(const std::optional<std::shared_ptr<ArrayBuffer>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::shared_ptr<ArrayBuffer> get_std__optional_std__shared_ptr_ArrayBuffer__(const std::optional<std::shared_ptr<ArrayBuffer>>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridPaperKitDocumentSpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridPaperKitDocumentSpec>`.
+   */
+  using std__shared_ptr_HybridPaperKitDocumentSpec_ = std::shared_ptr<HybridPaperKitDocumentSpec>;
+  std::shared_ptr<HybridPaperKitDocumentSpec> create_std__shared_ptr_HybridPaperKitDocumentSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridPaperKitDocumentSpec_(std__shared_ptr_HybridPaperKitDocumentSpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridPaperKitDocumentSpec>
+  using std__weak_ptr_HybridPaperKitDocumentSpec_ = std::weak_ptr<HybridPaperKitDocumentSpec>;
+  inline std__weak_ptr_HybridPaperKitDocumentSpec_ weakify_std__shared_ptr_HybridPaperKitDocumentSpec_(const std::shared_ptr<HybridPaperKitDocumentSpec>& strong) noexcept { return strong; }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<std::optional<std::string>>>>
+  using Result_std__shared_ptr_Promise_std__optional_std__string____ = Result<std::shared_ptr<Promise<std::optional<std::string>>>>;
+  inline Result_std__shared_ptr_Promise_std__optional_std__string____ create_Result_std__shared_ptr_Promise_std__optional_std__string____(const std::shared_ptr<Promise<std::optional<std::string>>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<std::optional<std::string>>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_std__optional_std__string____ create_Result_std__shared_ptr_Promise_std__optional_std__string____(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<std::optional<std::string>>>>::withError(error);
+  }
+  
+  // pragma MARK: std::function<void(const std::string& /* type */, const std::string& /* payloadJson */)>
+  /**
+   * Specialized version of `std::function<void(const std::string&, const std::string&)>`.
+   */
+  using Func_void_std__string_std__string = std::function<void(const std::string& /* type */, const std::string& /* payloadJson */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::string& / * type * /, const std::string& / * payloadJson * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__string_std__string_Wrapper final {
+  public:
+    explicit Func_void_std__string_std__string_Wrapper(std::function<void(const std::string& /* type */, const std::string& /* payloadJson */)>&& func): _function(std::make_unique<std::function<void(const std::string& /* type */, const std::string& /* payloadJson */)>>(std::move(func))) {}
+    inline void call(std::string type, std::string payloadJson) const noexcept {
+      _function->operator()(type, payloadJson);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::string& /* type */, const std::string& /* payloadJson */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__string_std__string create_Func_void_std__string_std__string(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__string_std__string_Wrapper wrap_Func_void_std__string_std__string(Func_void_std__string_std__string value) noexcept {
+    return Func_void_std__string_std__string_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<bool>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<bool>>`.
+   */
+  using std__shared_ptr_Promise_bool__ = std::shared_ptr<Promise<bool>>;
+  inline std::shared_ptr<Promise<bool>> create_std__shared_ptr_Promise_bool__() noexcept {
+    return Promise<bool>::create();
+  }
+  inline PromiseHolder<bool> wrap_std__shared_ptr_Promise_bool__(std::shared_ptr<Promise<bool>> promise) noexcept {
+    return PromiseHolder<bool>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(bool /* result */)>
+  /**
+   * Specialized version of `std::function<void(bool)>`.
+   */
+  using Func_void_bool = std::function<void(bool /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(bool / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_bool_Wrapper final {
+  public:
+    explicit Func_void_bool_Wrapper(std::function<void(bool /* result */)>&& func): _function(std::make_unique<std::function<void(bool /* result */)>>(std::move(func))) {}
+    inline void call(bool result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(bool /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_bool create_Func_void_bool(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_bool_Wrapper wrap_Func_void_bool(Func_void_bool value) noexcept {
+    return Func_void_bool_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>
+  /**
+   * Specialized version of `std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>`.
+   */
+  using std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer____ = std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>;
+  inline std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>> create_std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer____() noexcept {
+    return Promise<std::optional<std::shared_ptr<ArrayBuffer>>>::create();
+  }
+  inline PromiseHolder<std::optional<std::shared_ptr<ArrayBuffer>>> wrap_std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer____(std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>> promise) noexcept {
+    return PromiseHolder<std::optional<std::shared_ptr<ArrayBuffer>>>(std::move(promise));
+  }
+  
+  // pragma MARK: std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>& /* result */)>
+  /**
+   * Specialized version of `std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>&)>`.
+   */
+  using Func_void_std__optional_std__shared_ptr_ArrayBuffer__ = std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>& /* result */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>& / * result * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__optional_std__shared_ptr_ArrayBuffer___Wrapper final {
+  public:
+    explicit Func_void_std__optional_std__shared_ptr_ArrayBuffer___Wrapper(std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>& /* result */)>&& func): _function(std::make_unique<std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>& /* result */)>>(std::move(func))) {}
+    inline void call(std::optional<std::shared_ptr<ArrayBuffer>> result) const noexcept {
+      _function->operator()(result);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::optional<std::shared_ptr<ArrayBuffer>>& /* result */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__optional_std__shared_ptr_ArrayBuffer__ create_Func_void_std__optional_std__shared_ptr_ArrayBuffer__(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__optional_std__shared_ptr_ArrayBuffer___Wrapper wrap_Func_void_std__optional_std__shared_ptr_ArrayBuffer__(Func_void_std__optional_std__shared_ptr_ArrayBuffer__ value) noexcept {
+    return Func_void_std__optional_std__shared_ptr_ArrayBuffer___Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridPaperKitCanvasSpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridPaperKitCanvasSpec>`.
+   */
+  using std__shared_ptr_HybridPaperKitCanvasSpec_ = std::shared_ptr<HybridPaperKitCanvasSpec>;
+  std::shared_ptr<HybridPaperKitCanvasSpec> create_std__shared_ptr_HybridPaperKitCanvasSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridPaperKitCanvasSpec_(std__shared_ptr_HybridPaperKitCanvasSpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridPaperKitCanvasSpec>
+  using std__weak_ptr_HybridPaperKitCanvasSpec_ = std::weak_ptr<HybridPaperKitCanvasSpec>;
+  inline std__weak_ptr_HybridPaperKitCanvasSpec_ weakify_std__shared_ptr_HybridPaperKitCanvasSpec_(const std::shared_ptr<HybridPaperKitCanvasSpec>& strong) noexcept { return strong; }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<bool>>>
+  using Result_std__shared_ptr_Promise_bool___ = Result<std::shared_ptr<Promise<bool>>>;
+  inline Result_std__shared_ptr_Promise_bool___ create_Result_std__shared_ptr_Promise_bool___(const std::shared_ptr<Promise<bool>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<bool>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_bool___ create_Result_std__shared_ptr_Promise_bool___(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<bool>>>::withError(error);
+  }
+  
+  // pragma MARK: Result<std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>>
+  using Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer_____ = Result<std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>>;
+  inline Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer_____ create_Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer_____(const std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>& value) noexcept {
+    return Result<std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>>::withValue(value);
+  }
+  inline Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer_____ create_Result_std__shared_ptr_Promise_std__optional_std__shared_ptr_ArrayBuffer_____(const std::exception_ptr& error) noexcept {
+    return Result<std::shared_ptr<Promise<std::optional<std::shared_ptr<ArrayBuffer>>>>>::withError(error);
   }
 
 } // namespace margelo::nitro::munimpencilkit::bridge::swift

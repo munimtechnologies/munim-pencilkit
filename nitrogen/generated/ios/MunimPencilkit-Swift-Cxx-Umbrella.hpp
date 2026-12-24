@@ -14,6 +14,10 @@ namespace margelo::nitro::munimpencilkit { struct ApplePencilPreferences; }
 namespace margelo::nitro::munimpencilkit { enum class ApplePencilPreferredAction; }
 // Forward declaration of `HybridMunimPencilkitSpec` to properly resolve imports.
 namespace margelo::nitro::munimpencilkit { class HybridMunimPencilkitSpec; }
+// Forward declaration of `HybridPaperKitCanvasSpec` to properly resolve imports.
+namespace margelo::nitro::munimpencilkit { class HybridPaperKitCanvasSpec; }
+// Forward declaration of `HybridPaperKitDocumentSpec` to properly resolve imports.
+namespace margelo::nitro::munimpencilkit { class HybridPaperKitDocumentSpec; }
 // Forward declaration of `PencilKitFeedbackKind` to properly resolve imports.
 namespace margelo::nitro::munimpencilkit { enum class PencilKitFeedbackKind; }
 
@@ -21,6 +25,8 @@ namespace margelo::nitro::munimpencilkit { enum class PencilKitFeedbackKind; }
 #include "ApplePencilPreferences.hpp"
 #include "ApplePencilPreferredAction.hpp"
 #include "HybridMunimPencilkitSpec.hpp"
+#include "HybridPaperKitCanvasSpec.hpp"
+#include "HybridPaperKitDocumentSpec.hpp"
 #include "PencilKitFeedbackKind.hpp"
 #include <NitroModules/ArrayBuffer.hpp>
 #include <NitroModules/Promise.hpp>
@@ -28,6 +34,7 @@ namespace margelo::nitro::munimpencilkit { enum class PencilKitFeedbackKind; }
 #include <exception>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -43,6 +50,10 @@ namespace margelo::nitro::munimpencilkit { enum class PencilKitFeedbackKind; }
 // Forward declarations of Swift defined types
 // Forward declaration of `HybridMunimPencilkitSpec_cxx` to properly resolve imports.
 namespace MunimPencilkit { class HybridMunimPencilkitSpec_cxx; }
+// Forward declaration of `HybridPaperKitCanvasSpec_cxx` to properly resolve imports.
+namespace MunimPencilkit { class HybridPaperKitCanvasSpec_cxx; }
+// Forward declaration of `HybridPaperKitDocumentSpec_cxx` to properly resolve imports.
+namespace MunimPencilkit { class HybridPaperKitDocumentSpec_cxx; }
 
 // Include Swift defined types
 #if __has_include("MunimPencilkit-Swift.h")

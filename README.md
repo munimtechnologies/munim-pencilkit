@@ -58,6 +58,7 @@
 - [📦 Installation](#-installation)
 - [⚡ Quick Start](#-quick-start)
 - [🔧 API Reference](#-api-reference)
+- [📝 PaperKit](#paperkit)
 - [📖 Usage Examples](#-usage-examples)
 - [🎨 Apple Pencil Pro Features](#-apple-pencil-pro-features)
 - [🔍 Troubleshooting](#-troubleshooting)
@@ -127,12 +128,20 @@
 - ⚡ **Performance Optimized** - Apple's recommended coalesced touches handling
 - 🎯 **Pressure Curves** - Natural pressure response using Apple's recommended algorithms
 
+### PaperKit (iOS 26+)
+
+- 📝 **PaperKitView** - Apple's Markup canvas: ink, shapes, arrows, text boxes, images and loupes in one document
+- 📄 **Mark up a photo or a PDF page** - and export the result as a vector PDF, PNG or JPEG
+- 🧩 **Edit from code** - insert, read, change, reorder and remove elements, with undo
+- 🗂️ **Headless documents** - `createPaperKitDocument()` edits and renders markup without a view
+
 ### Platform support
 
 PencilKit and Apple Pencil exist only on Apple platforms. On Android (and
 web) the package installs and builds, but links no native code:
 `PencilKitUtils.isSupported()` is `false`, `getCapabilities()` reports
-`supported: false`, `PencilKitView` renders nothing, and every other call
+`supported: false`, `PencilKitView` renders nothing, `PaperKitView` renders
+its `fallback`, and every other call
 throws (or, for Promise-returning calls, rejects with) a
 `PencilKitUnsupportedError` whose `code` is
 `'ERR_PENCILKIT_UNSUPPORTED_PLATFORM'`.
@@ -154,6 +163,8 @@ throws (or, for Promise-returning calls, rejects with) a
 | Read-only canvas (`drawingEnabled`) | 18+ | Not supported |
 | Nib angle on ink tools (`azimuth`) | 26+ | Not supported |
 | Strokes from Bezier paths | 27+ (Xcode 27 build) | Not supported |
+| [PaperKit](#paperkit): `PaperKitView`, `createPaperKitDocument` | 26+ (Xcode 26 build) | Not supported (renders `fallback`) |
+| PaperKit element access, selection by id, adornments, scroll options | 27+ (Xcode 27 build) | Not supported |
 
 ## 📦 Installation
 
@@ -200,6 +211,9 @@ Expo (`app.json`, with `npx expo install expo-build-properties`):
 ```
 
 PencilKit.framework is linked automatically and no Info.plist keys are needed.
+PaperKit.framework is linked weakly, so an app that uses this package still
+launches on iOS 17.5; built with an Xcode that has no PaperKit (before 26), the
+package compiles without it and reports it as unsupported.
 
 ## ⚡ Quick Start
 
@@ -1032,6 +1046,173 @@ interface PencilKitTool {
 }
 ```
 
+## PaperKit
+
+[PaperKit](https://developer.apple.com/documentation/paperkit) is the canvas
+behind Markup in Apple's apps. A PaperKit document mixes PencilKit ink with
+shapes, lines, text boxes, images and loupes that people can select, move and
+restyle. Use `PencilKitView` for pure drawing and Apple Pencil data, and
+`PaperKitView` when people should annotate something.
+
+It needs iOS 26 and an app built with Xcode 26 or later. Check
+`PaperKitUtils.isSupported()`, or pass a `fallback`:
+
+```tsx
+import { useRef } from 'react'
+import {
+  PaperKitView,
+  PencilKitView,
+  type PaperKitViewRef,
+} from 'munim-pencilkit'
+
+export function Annotate({ pdfUri, saved }: Props) {
+  const paper = useRef<PaperKitViewRef>(null)
+
+  const save = async () => {
+    const data = await paper.current!.getData() // store this to keep editing
+    const pdf = await paper.current!.renderToFile({ format: 'pdf' })
+    return { data, pdfUri: pdf.fileUrl }
+  }
+
+  return (
+    <PaperKitView
+      ref={paper}
+      style={{ flex: 1 }}
+      background={{ uri: pdfUri, page: 1 }}
+      initialData={saved}
+      zoomRange={{ min: 0.5, max: 5 }}
+      onMarkupChange={({ canUndo }) => setCanUndo(canUndo)}
+      fallback={<PencilKitView style={{ flex: 1 }} />}
+    />
+  )
+}
+```
+
+### PaperKitView props
+
+| Prop | Default | |
+| --- | --- | --- |
+| `initialData` | | A document from `getData()`, loaded once |
+| `background` | | `{ uri }` or `{ data }` of an image or PDF, with `page` (1-based) and `frame`. Drawn under the markup and in renders, not saved in the document |
+| `contentSize` | background or view size | Canvas size |
+| `editable` | `true` | `false` is read-only and hides the tool picker |
+| `touchMode` | `'drawing'` | What a finger does: `'drawing'` or `'selection'`. Apple Pencil always uses the tool |
+| `pointerTouchMode` | `'selection'` | The same for a mouse or trackpad |
+| `touchAutomaticallyDraws` | system | Let PaperKit switch fingers between the two |
+| `rulerActive` | | Show the ruler |
+| `zoomRange` | system | `{ min, max }` |
+| `featureSet` | `'latest'` | What people can add, see below |
+| `toolPickerVisible`, `toolItems`, `autoFocus` | `true`, system, `true` | The tool picker. `toolItems` takes the same items as `PencilKitView` |
+| `insertButton` | `true` | The picker's "+" button, which opens the insertion menu |
+| `insertMenuActions` | | Extra rows (`{ id, title, systemImage }`) in that menu |
+| `scroll` | system | Indicators (iOS 26.1+); bounce, insets, locking and more (iOS 27+) |
+| `adornments` | | Pins on the canvas that are not part of the document (iOS 27+) |
+| `changeThrottleMs` | `32` | Minimum time between `onMarkupChange` events |
+| `fallback` | nothing | Rendered where PaperKit is unavailable |
+
+Events: `onReady`, `onMarkupChange` (`{ revision, canUndo, canRedo }`),
+`onSelectionChange` (`{ hasSelection, ids? }`), `onDrawingBegin`,
+`onViewportChange`, `onToolChange`, `onToolPickerVisibilityChange`,
+`onInsertMenuAction`, `onAdornmentPress`, `onAdornmentMove` and `onError`.
+
+`featureSet` is `'latest'`, `'version1'`, `'empty'`, or an object that starts
+from one of them:
+
+```ts
+featureSet={{
+  exclude: ['images', 'stickers', 'links'],
+  shapes: ['rectangle', 'ellipse', 'arrowShape'],
+  inks: ['pen', 'marker'],
+  lineMarkers: ['plain', 'single'],
+  colorMaximumLinearExposure: 4, // HDR colors
+}}
+```
+
+### Editing from code
+
+The ref and headless documents share these calls. They run in order, and on a
+view each edit is one undo step.
+
+```ts
+await paper.current.insertShape({
+  shape: { type: 'rectangle', cornerRadius: 12 },
+  frame: { width: 180, height: 120 }, // no x/y: PaperKit finds a free spot
+  fillColor: '#FEF08A',
+  text: 'A note',
+})
+await paper.current.insertLine({
+  from: { x: 40, y: 40 },
+  to: { x: 220, y: 120 },
+  strokeColor: '#DC2626',
+  endMarker: true,
+})
+await paper.current.insertTextBox({
+  text: [{ text: 'Total: ' }, { text: '$42', bold: true }],
+  textStyle: { fontSize: 24 },
+})
+await paper.current.insertImage({ uri: photoUri }, { rotation: 0.1 })
+await paper.current.appendDrawing(await pencilKit.getDrawingArchive())
+```
+
+Also: `appendStrokes`, `appendMarkup`, `transformContent`, `setBounds`,
+`removeUnsupportedContent`, `getInfo`, and `getIndexableContent` (all text,
+typed and handwritten, for a search index). `render` resolves an `ArrayBuffer`
+and `renderToFile` a file, as `png`, `jpeg` or `pdf`, of the whole canvas, only
+the `content`, or a rectangle. PDFs keep text, shapes and a PDF background as
+vectors; PaperKit draws ink into them as images.
+
+**iOS 27** adds elements. Inserting calls resolve the new elements' ids (an
+empty array on iOS 26), and:
+
+```ts
+const elements = await paper.current.getElements()
+// [{ id, type: 'shape', shape: { type: 'star', points: 5, ... }, frame, fillColor, text, ... },
+//  { id, type: 'image', ... }, { id, type: 'stroke', strokeId, ... }]
+await paper.current.updateElement(elements[0].id, {
+  fillColor: '#22C55E',
+  interactions: 'readOnly', // or e.g. ['move', 'select']
+})
+await paper.current.removeElements([elements[1].id])
+await paper.current.reorderElements([...ids].reverse()) // back to front
+```
+
+(PaperKit always keeps ink above the other elements, so reordering moves
+strokes only among strokes.)
+
+iOS 27 also adds `getElementImage`, `replaceElementImage`,
+`setBackgroundColor`, `getSelection`, `setSelection`, `insertLink` and
+`insertLoupe`. The OS decides whether links and loupes can be added from code;
+when it refuses (iOS 27.3 does), the call rejects. On iOS 26 these calls reject with an error that names iOS 27; check
+`PaperKitUtils.getCapabilities().elements`.
+
+The view's ref also has `undo`, `redo`, `getHistory`, `getSelectedMarkup`,
+`setTool`, `getTool`, `setToolPickerVisible`, `showInsertMenu`,
+`dismissInsertMenu`, `getViewport`, `setViewport`, `getSuggestedFrame` and
+`getAdornmentFrame`.
+
+### Documents without a view
+
+```ts
+import { createPaperKitDocument } from 'munim-pencilkit'
+
+const document = createPaperKitDocument({ data })
+const thumbnail = await document.render({ scale: 0.25 })
+const text = await document.getIndexableContent()
+```
+
+Pass `bounds` instead of `data` for a new page (768 x 1024 by default). A
+document that fails to load rejects every call with the reason.
+
+### PaperKit notes
+
+- PaperKit data is not a `PKDrawing` archive. Move ink into a document with
+  `appendDrawing`; on iOS 27, `getElements({ includeStrokes: true })` returns
+  strokes that `PencilKitView`'s `setStrokes` accepts.
+- Documents saved on a newer iOS may not open on an older one; loading rejects
+  and says so.
+- `{ uri }` sources can be `file:`, `data:` or `http(s):`. Images are limited to
+  `getCapabilities().limits.maxImageDimension` per side.
+
 ## 📖 Usage Examples
 
 ### Professional Drawing App with Apple Pencil Pro
@@ -1375,11 +1556,11 @@ at launch on iOS 27 (Apple TN3187). The example app shows a minimal
 
 ### Requirements
 
-- iOS/iPadOS 17.5+ (iOS 27 for the stroke id, selection, erase-path and
-  handwriting APIs)
+- iOS/iPadOS 17.5+ (iOS 26 for PaperKit; iOS 27 for PaperKit elements and the
+  stroke id, selection, erase-path and handwriting APIs)
 - React Native 0.75+ (the example uses 0.89.1)
 - react-native-nitro-modules 0.36.5+ (0.37.2+ recommended, see above)
-- Xcode 16+ (Xcode 27 for the iOS 27 APIs)
+- Xcode 16+ (Xcode 26 for PaperKit, Xcode 27 for the iOS 27 APIs)
 - Apple Pencil (for full functionality)
 - Apple Pencil Pro (for advanced features)
 - Expo SDK 52+ (for Expo projects; development build, not Expo Go)

@@ -18,6 +18,18 @@
         "language": "swift",
         "implementationClassName": "HybridMunimPencilkit"
       }
+    },
+    "PaperKitDocument": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPaperKitDocument"
+      }
+    },
+    "PaperKitCanvas": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridPaperKitCanvas"
+      }
     }
   },
   "ignorePaths": [
