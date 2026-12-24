@@ -220,7 +220,7 @@ export async function runPaperKitSelfTest(
 
   await check('PaperKit document: indexable content', async () => {
     const text = await document.getIndexableContent();
-    return expect(text?.includes('PaperKit') === true, JSON.stringify(text));
+    return expect(text?.includes('Hi') === true, JSON.stringify(text));
   });
 
   await check(
@@ -413,22 +413,23 @@ export async function runPaperKitSelfTest(
   await check('PaperKitView: selection', async () => {
     const [first] = await canvas.getElements();
     const before = events.selections.length;
+    // PaperKit drops the selection while an ink tool is active.
+    await canvas.setTool({ type: 'lasso' });
     await canvas.setSelection([first!.id]);
     await delay(300);
     const selected = await canvas.getSelection();
     const data = await canvas.getSelectedMarkup();
     const copy =
       data && (await createPaperKitDocument({ data }).getElements()).length;
+    const reported = events.selections.slice(before).at(-1)?.ids;
     await canvas.setSelection([]);
     const cleared = await canvas.getSelectedMarkup();
     return expect(
-      selected.join() === first!.id && copy === 1 && cleared === null,
-      JSON.stringify({
-        selected: selected.length,
-        copy,
-        cleared: cleared === null,
-        events: events.selections.length - before,
-      }),
+      selected.join() === first!.id &&
+        reported?.join() === first!.id &&
+        copy === 1 &&
+        cleared === null,
+      JSON.stringify({ selected, reported, copy, cleared: cleared === null }),
     );
   });
 

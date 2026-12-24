@@ -51,7 +51,10 @@ export interface PaperKitViewRef extends PaperKitMarkupMethods {
   getSelectedMarkup: () => Promise<ArrayBuffer | null>
   /** iOS 27+: ids of the selected elements. */
   getSelection: () => Promise<string[]>
-  /** iOS 27+. */
+  /**
+   * iOS 27+. PaperKit drops the selection while an ink tool is active, so call
+   * `setTool({ type: 'lasso' })` first.
+   */
   setSelection: (ids: string[]) => Promise<void>
   setTool: (tool: PencilKitToolStateInput) => Promise<void>
   getTool: () => Promise<PencilKitToolState>
