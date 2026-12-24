@@ -113,7 +113,7 @@ jobs:
           found=0
           for binary in "$app/MunimPencilkitExample" "$app"/*.debug.dylib; do
             [ -f "$binary" ] || continue
-            command=$(otool -l "$binary" | grep -B2 'PaperKit.framework/PaperKit' | awk '/cmd /{print $2}')
+            command=$(otool -l "$binary" | grep -B2 'PaperKit.framework/PaperKit' | awk '/cmd /{print $2}' | sort -u | xargs)
             echo "$binary: ${command:-not linked}"
             [ "$command" = LC_LOAD_WEAK_DYLIB ] && found=1
             [ "$command" != LC_LOAD_DYLIB ] || exit 1
