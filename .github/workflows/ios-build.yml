@@ -92,6 +92,7 @@ jobs:
           path: example/ios/Podfile.lock
 
       - name: Build App
+        # Pull requests build the arm64 simulator slice; main builds arm64 and x86_64.
         working-directory: example/ios
         run: |
           set -o pipefail && xcodebuild \
@@ -103,7 +104,7 @@ jobs:
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             build \
-            CODE_SIGNING_ALLOWED=NO | xcpretty
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO ${{ github.event_name == 'pull_request' && 'ARCHS=arm64' || '' }} | xcpretty
 
       # PaperKit is iOS 26+, the pod is iOS 17.5+: a strong load command would
       # crash every app on older iOS at launch.
